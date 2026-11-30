@@ -8,7 +8,7 @@
        changes, recompute the hash (tests/index.html.test.js checks it).
        'unsafe-inline' styles are needed for the style="" attributes (--d, --w)
        and the cursor style Typed.js injects. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9xeJ0E9l63r4AAB0I4e94Jkkm6kZjWCdG3HajvF8ZYA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9xeJ0E9l63r4AAB0I4e94Jkkm6kZjWCdG3HajvF8ZYA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https://mitesh411.goatcounter.com https://github.com; connect-src 'self' https://mitesh411.goatcounter.com; manifest-src 'self'; worker-src 'self'; form-action mailto:; base-uri 'self'; object-src 'none'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Mitesh Dandade — QA Lead &amp; Test Automation</title>
   <meta name="description" content="Mitesh Dandade is a QA Lead with 8+ years building CI-driven test automation for SaaS and product teams, using Playwright, Selenium and AI-assisted testing.">
@@ -30,6 +30,8 @@
   <meta name="twitter:image:alt" content="Mitesh Dandade — QA Lead and test automation, Surat, India">
   <link rel="canonical" href="https://mitesh411.github.io/MyResume/">
   <link rel="sitemap" type="application/xml" href="sitemap.xml">
+  <!-- Cookieless analytics: main.js sends page views and events here (live site only). -->
+  <meta name="goatcounter" content="https://mitesh411.goatcounter.com/count">
   <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/img/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -39,8 +41,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,100..900,0..100,0..1;1,9..144,100..900,0..100,0..1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Raleway:300,300i,400,400i,500,500i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i">
   <link rel="stylesheet" href="assets/vendor/aos/aos.css">
-  <link rel="stylesheet" href="assets/css/styles.css?v=20261101">
-  <link rel="stylesheet" href="assets/css/hero.css?v=20261101">
+  <link rel="stylesheet" href="assets/css/styles.css?v=20261130">
+  <link rel="stylesheet" href="assets/css/hero.css?v=20261130">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -98,12 +100,12 @@
 
     <nav id="navbar" class="navbar nav-menu">
       <ul>
-        <li><a href="#hero" class="nav-link scrollto active"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg> <span>Home</span></a></li>
-        <li><a href="#about" class="nav-link scrollto"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"/></svg> <span>About</span></a></li>
-        <li><a href="#resume" class="nav-link scrollto"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file"/></svg> <span>Resume</span></a></li>
-        <li><a href="#portfolio" class="nav-link scrollto"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg> <span>Portfolio</span></a></li>
-        <li><a href="#services" class="nav-link scrollto"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-server"/></svg> <span>Services</span></a></li>
-        <li><a href="#contact" class="nav-link scrollto"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-envelope"/></svg> <span>Contact</span></a></li>
+        <li><a href="#hero" class="nav-link scrollto active" aria-label="Home"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-home"/></svg> <span>Home</span></a></li>
+        <li><a href="#about" class="nav-link scrollto" aria-label="About"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"/></svg> <span>About</span></a></li>
+        <li><a href="#resume" class="nav-link scrollto" aria-label="Resume"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-file"/></svg> <span>Resume</span></a></li>
+        <li><a href="#portfolio" class="nav-link scrollto" aria-label="Portfolio"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-book"/></svg> <span>Portfolio</span></a></li>
+        <li><a href="#services" class="nav-link scrollto" aria-label="Services"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-server"/></svg> <span>Services</span></a></li>
+        <li><a href="#contact" class="nav-link scrollto" aria-label="Contact"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-envelope"/></svg> <span>Contact</span></a></li>
       </ul>
     </nav><!-- .nav-menu -->
 
@@ -812,6 +814,58 @@
     </section>
     </div><!-- End Contact -->
 
+    <section class="section testing-section" id="testing" aria-labelledby="testing-title">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="label">07 — Quality practice</span>
+          <h2 id="testing-title">How this site is <em>tested.</em></h2>
+        </div>
+
+        <div class="testing-overview">
+          <div class="testing-status">
+            <span class="label">Continuous integration</span>
+            <a class="testing-badge" href="https://github.com/Mitesh411/MyResume/actions/workflows/quality-gates.yml">
+              <img src="https://github.com/Mitesh411/MyResume/actions/workflows/quality-gates.yml/badge.svg?branch=master" alt="Quality gates workflow status on master" width="145" height="20">
+            </a>
+            <a class="testing-badge" href="https://github.com/Mitesh411/MyResume/actions/workflows/LightHouseCI.yml">
+              <img src="https://github.com/Mitesh411/MyResume/actions/workflows/LightHouseCI.yml/badge.svg?branch=master" alt="Lighthouse CI workflow status on master" width="145" height="20">
+            </a>
+            <a class="testing-workflow" href="https://github.com/Mitesh411/MyResume/actions/workflows/quality-gates.yml">View the quality-gates workflow ↗</a>
+            <a class="testing-workflow" href="https://github.com/Mitesh411/MyResume/actions/workflows/LightHouseCI.yml">View the Lighthouse CI workflow ↗</a>
+          </div>
+
+          <dl class="testing-metrics">
+            <div>
+              <dt class="label">Jest coverage · 30 Nov 2026</dt>
+              <dd><strong>99.6%</strong> statements · <strong>100%</strong> functions and lines<br><strong>98.31%</strong> branches<br>Gate: 95% statements, functions and lines · 90% branches</dd>
+            </div>
+            <div>
+              <dt class="label">Mutation score</dt>
+              <dd><strong>91.86%</strong> baseline · Stryker</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="testing-pyramid">
+          <h3 class="label">The test pyramid</h3>
+          <ol>
+            <li>
+              <span class="testing-pyramid__level">01 · Unit and structure</span>
+              <p>Jest and jsdom cover JavaScript behaviour, HTML structure, security policy and static assets.</p>
+            </li>
+            <li>
+              <span class="testing-pyramid__level">02 · Browser accessibility</span>
+              <p>Playwright and axe check WCAG 2.2 AA in both light and dark themes.</p>
+            </li>
+            <li>
+              <span class="testing-pyramid__level">03 · Visual regression</span>
+              <p>Chromium screenshots compare responsive views at phone, tablet and desktop widths, plus print.</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <footer class="site-footer">
@@ -842,6 +896,6 @@
 
   <script src="assets/vendor/aos/aos.js"></script>
   <script src="assets/vendor/typed.js/typed.min.js"></script>
-  <script src="assets/js/main.js?v=20261101" defer></script>
+  <script src="assets/js/main.js?v=20261130" defer></script>
 </body>
 </html>

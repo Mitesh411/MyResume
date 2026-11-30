@@ -68,6 +68,8 @@ The upload page can only add or replace files. To remove old template files from
 
 Wait one to two minutes, then visit `https://mitesh411.github.io/MyResume/`. To check on progress, open the **Actions** tab. The most recent "pages build and deployment" run shows a green ✓ when it has finished.
 
+The site also has a **Quality gates** workflow that runs Jest coverage, WCAG 2.2 AA checks, visual regression and mutation testing on pushes to `master` and pull requests. The "How this site is tested" panel links to its current status and workflow details.
+
 ---
 
 ## After publishing: quick checklist
@@ -82,6 +84,7 @@ Wait one to two minutes, then visit `https://mitesh411.github.io/MyResume/`. To 
 - [ ] Turn on airplane mode and reopen the site. It should still load, because the service worker keeps a copy.
 - [ ] After you change `styles.css`, `hero.css` or `main.js`, update the `?v=` date in `index.html` **and** `VERSION` in `sw.js` to the same value. Otherwise returning visitors keep seeing the old version.
 - [ ] If you use Docker, run the image and open a made-up address such as http://localhost/nope. The "Page not found" page should appear.
+- [ ] Analytics: create a free GoatCounter account at https://www.goatcounter.com/signup with the site code **`mitesh411`** (the endpoint `https://mitesh411.goatcounter.com/count` is set in the `<meta name="goatcounter">` tag in `index.html` and in its Content Security Policy; change both if you pick another code). Open the live site, then check the GoatCounter dashboard: the visit appears within a minute, and copying the email or printing the page shows up as `copy-email` or `cv-print` events. To stop counting your own visits, open the browser console on the live site and run `localStorage.setItem("skipgc", "t")`.
 - [ ] Add the live link to your LinkedIn profile (**Contact info → Website**) and to your résumé.
 
 ## About the contact form

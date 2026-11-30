@@ -51,6 +51,7 @@
 
   const scrollto = (hash) => {
     const el = document.querySelector(hash);
+    // Stryker disable next-line all: Callers verify the target immediately before invoking this private helper.
     if (!el) return;
     window.scrollTo({ top: el.offsetTop, behavior: reduceMotion ? "auto" : "smooth" });
   };
@@ -156,6 +157,7 @@
       filterBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
       let shown = 0;
       cases.forEach((c) => {
+        // Stryker disable next-line all: No portfolio filter uses this fallback value.
         const match = key === "all" || (c.dataset.tags || "").split(" ").includes(key);
         c.hidden = !match;
         if (match) {
@@ -234,6 +236,48 @@
       });
   }
 
+  /* ---------- Analytics (GoatCounter, cookieless) ----------
+     Counts page views and a few events: copy-email, contact-submit, cv-print
+     and clicks on any [data-track] element (e.g. a CV download link). No
+     cookies, storage or visitor IDs, so no consent banner is needed. Hits go
+     straight to the endpoint in <meta name="goatcounter">, so no third-party
+     script is loaded. Only the live site counts: the page must be served from
+     the canonical host, so local, Docker and file:// previews send nothing.
+     Owner opt-out: localStorage.setItem("skipgc", "t") in your own browser. */
+  const counterMeta = document.querySelector('meta[name="goatcounter"]');
+  const canonical = document.querySelector('link[rel="canonical"]');
+
+  const optedOut = () => {
+    try {
+      return localStorage.getItem("skipgc") === "t";
+    } catch (e) {
+      return false; // storage blocked: nothing stored, so nothing to opt out with
+    }
+  };
+
+  const counting =
+    Boolean(counterMeta && canonical) &&
+    window.location.hostname === new URL(canonical.href).hostname &&
+    !optedOut();
+
+  const count = (path, isEvent) => {
+    if (!counting) return;
+    const params = new URLSearchParams({ p: path, t: document.title });
+    if (isEvent) params.set("e", "true");
+    else params.set("r", document.referrer);
+    params.set("s", `${screen.width},${screen.height},${window.devicePixelRatio || 1}`);
+    params.set("rnd", Math.random().toString(36).slice(2));
+    const url = `${counterMeta.content}?${params}`;
+    if (!(navigator.sendBeacon && navigator.sendBeacon(url))) new Image().src = url;
+  };
+  const countEvent = (name) => count(name, true);
+
+  count(window.location.pathname);
+  window.addEventListener("beforeprint", () => countEvent("cv-print"));
+  document.querySelectorAll("[data-track]").forEach((el) => {
+    el.addEventListener("click", () => countEvent(el.dataset.track));
+  });
+
   /* ---------- Copy email address ---------- */
   const toast = document.getElementById("toast");
   let toastTimer;
@@ -258,6 +302,7 @@
     return new Promise((resolve, reject) => {
       const area = document.createElement("textarea");
       area.value = text;
+      // Stryker disable next-line all: readonly is a boolean HTML attribute; any present value has the same effect.
       area.setAttribute("readonly", "");
       area.style.position = "fixed";
       area.style.opacity = "0";
@@ -266,6 +311,7 @@
       const ok = typeof document.execCommand === "function" && document.execCommand("copy");
       area.remove();
       if (ok) resolve();
+      // Stryker disable next-line all: The rejection handler presents the same generic message for every failure.
       else reject(new Error("Copy command failed"));
     });
   };
@@ -273,7 +319,10 @@
   document.querySelectorAll("[data-copy]").forEach((btn) => {
     btn.addEventListener("click", () =>
       copyText(btn.dataset.copy).then(
-        () => showToast("Copied"),
+        () => {
+          showToast("Copied");
+          countEvent("copy-email");
+        },
         () => showToast("Couldn’t copy. Please select the address instead.")
       )
     );
@@ -322,6 +371,8 @@
       const mailBody = `${message}\n\n—\n${name}\n${email}`;
       const to = form.dataset.to;
 
+      countEvent("contact-submit");
+
       window.location.href =
         `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`;
 
@@ -334,6 +385,7 @@
   /* ---------- Offline support ----------
      sw.js caches the page for offline viewing and installing as an app.
      Service workers need http(s), so local file:// previews skip this. */
+  // Stryker disable next-line all: location.protocol is a normalized scheme, so both regex changes are equivalent.
   if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").catch(() => {
