@@ -58,15 +58,15 @@ Timeline: 2–3 weeks. This phase uses the site itself as a showcase of the owne
 |---|------|:-:|:-:|-------|
 | 2.1 | CI on every push and PR | H | S | A GitHub Actions workflow that runs `npm test` (with the coverage thresholds), `html-validate`, `stylelint` and the `lychee` link checker. |
 | 2.2 | Playwright end-to-end suite | H | M | Run in a real browser: menu navigation and active state, theme toggle and persistence, portfolio filters, the tool cloud, copy-email, contact-form validation, and the mobile drawer at 375px. |
-| 2.3 | Accessibility gate | H | S | Run `@axe-core/playwright` or `pa11y-ci` against WCAG 2.2 AA, in both light and dark themes. |
-| 2.4 | Visual regression | M | M | Use Playwright `toHaveScreenshot()` at 375, 768 and 1440px widths in both themes, plus the print layout. It replaces the manual headless-Chrome checks. |
+| ~~2.3~~ | ~~Accessibility gate~~ | ~~H~~ | ~~S~~ | ~~Run `@axe-core/playwright` or `pa11y-ci` against WCAG 2.2 AA, in both light and dark themes.~~ |
+| ~~2.4~~ | ~~Visual regression~~ | ~~M~~ | ~~M~~ | ~~Use Playwright `toHaveScreenshot()` at 375, 768 and 1440px widths in both themes, plus the print layout. It replaces the manual headless-Chrome checks.~~ |
 | 2.5 | Lighthouse CI on PRs | M | S | Replace the manual `foo-software/lighthouse-check-action` workflow with `@lhci/cli`, run against the branch's build rather than the live URL. Budgets: Performance ≥ 90; Accessibility, SEO and Best Practices ≥ 95; PWA installable. |
-| 2.6 | "How this site is tested" section | M | S | Show the CI badges, coverage and mutation scores and the test pyramid, with links to the workflows. |
+| ~~2.6~~ | ~~"How this site is tested" section~~ | ~~M~~ | ~~S~~ | ~~Show the CI badges, coverage and mutation scores and the test pyramid, with links to the workflows.~~ |
 | 2.7 | Dependency and security scanning | M | S | Dependabot for npm, GitHub Actions and the Docker base image, plus CodeQL or Snyk (code and container). |
 | 2.9 | Docker build check in CI | L | S | Build the image and assert that `/nope` returns the 404 page with status 404, `/sw.js` is `no-cache`, `/Dockerfile` isn't served and the healthcheck is healthy. Automates the manual check done for the Docker 404 work. |
 | 2.10 | Offline check in CI | M | M | A Playwright test that loads the site, waits for the service worker, goes offline and reloads. Also assert no CSP violations on `index.html` and `404.html`. Automates the manual DevTools-protocol checks. |
 | 2.12 | Automatic sitemap date | L | S | A CI step sets `<lastmod>` in `sitemap.xml` from the last commit that changed `index.html`, so the date isn't edited by hand. |
-| 2.13 | Kill the surviving mutants | M | S | From the Stryker baseline (91.86%, 2026-11-01). Real test gaps: an invalid email must block submission (`main.js` validate returns `false`) and `preventDefault()` must be asserted; the scroll-highlight offset (`scrollY + 200`) and its `>=`/`<=` boundaries; a link in a closed drawer mustn't open it; tool-cloud button `type`, `aria-pressed` and count label; a second copy within 2 seconds resets the toast timer (`clearTimeout`); the `#toast`-missing path; and the reveal observer's options. The rest are equivalent mutants and can be ignored with `// Stryker disable next-line` plus a reason. Then set `thresholds.break` to stop regressions in CI (2.1). |
+| ~~2.13~~ | ~~Kill the surviving mutants~~ | ~~M~~ | ~~S~~ | ~~Added focused regression tests for actionable survivors, suppressed equivalent mutants with reasons, and set Stryker's break threshold to 90%.~~ |
 | 2.14 | 🆕 Analytics contract test in a real browser | M | S | Part of the Playwright suite (2.2). Intercept requests to the GoatCounter endpoint with `page.route()` and assert: one page view on load, the right event names for copy-email, contact-submit, print and `[data-track]` clicks, nothing when `skipgc` is set, nothing on a non-canonical host, and no CSP violations. Proves the jsdom tests match real browser behaviour. |
 | 2.15 | 🆕 Spell check for content | M | S | A QA portfolio can't afford typos. Run `cspell` in CI over `index.html`, `404.html`, `llms.txt` and the Markdown docs, with an English (India/UK) dictionary and a project word list (tool names, and the Gujarati and Hindi spellings of the name). |
 | 2.16 | 🆕 Docs-in-sync check | L | S | A test that every file listed in the README's "Project structure" tree exists, and that every top-level file in the repo appears in it (with an allow-list). Stops `README.md` drifting, which the ground rules currently enforce by hand. |
@@ -128,7 +128,7 @@ Timeline: later. Every item here needs real content from the owner.
 |---|------|:-:|:-:|-------|
 | 6.1 | Three-way theme switch | L | S | Light, Dark and System. Today, once someone toggles the theme, the site stops following their device setting and there's no way back. Keep the `md-theme` key; add a `system` value. |
 | 6.3 | Pause button for the ticker | L | S | The ticker pauses on hover and respects reduced-motion settings, but keyboard and touch users can't stop it. WCAG 2.2.2 asks for a pause control on moving content. |
-| 6.4 | 🆕 High-contrast and forced-colours support | M | S | Honour `prefers-contrast: more` with stronger token values in `styles.css`, and check `forced-colors: active` (Windows High Contrast): icons use `currentColor`, and focus rings and the filter/tool "pressed" states stay visible. Add both modes to visual regression (2.4). |
+| 6.4 | 🆕 High-contrast and forced-colours support | M | S | Honour `prefers-contrast: more` with stronger token values in `styles.css`, and check `forced-colors: active` (Windows High Contrast): icons use `currentColor`, and focus rings and the filter/tool "pressed" states stay visible. Add both modes to the visual regression suite. |
 | 6.5 | 🆕 Back-to-top link | L | S | The page is long on phones. A small link that appears after one screen of scrolling and moves focus back to the top, respecting reduced motion. Hidden in print. |
 | 6.6 | 🆕 Keyboard shortcuts for chapters | L | S | `g` then `a`/`r`/`p`/`s`/`c` jumps to a chapter, and `?` opens a small help dialog. Only active when focus isn't in a form field, and can be turned off, so it doesn't clash with screen-reader keys (WCAG 2.1.4). |
 
@@ -140,7 +140,7 @@ Timeline: later. Every item here needs real content from the owner.
 |--------|-------|---------|
 | Now | Phase 0 (0.7 – 0.10) | Accessible tool cloud, safer releases, richer search results, one less library |
 | 1 | 1.1, 1.3 and 1.5 | A recruiter can download the CV or send a message, and the hero leads with a result |
-| 2 | 2.1 – 2.5, 2.9, 2.10 and 2.13 | Every change is gated by tests, accessibility, Lighthouse, mutation, Docker and offline checks |
+| 2 | 2.1, 2.2, 2.5, 2.9 and 2.10 | Changes are gated by CI, end-to-end tests, Lighthouse, Docker and offline checks |
 | 3 | 3.1, 3.2, 3.4, 3.8 and 3.10 | Faster load and a strict style policy, measured by the Sprint 2 Lighthouse gate |
 | 🆕 1b (alongside Sprint 1) | 0.11, 0.12, 1.7, 5.6 and 5.7 | The whole recruiter funnel is measured, from first visit to contact, with a monthly digest that sets the Quarter 1 baseline |
 | 🆕 2b (alongside Sprint 2) | 2.14, 2.15 and 3.13 | Analytics, content quality and page weight are gated in CI too |

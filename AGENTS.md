@@ -22,6 +22,7 @@ npm run test:mutation       # Stryker on assets/js/main.js; takes about 20 minut
 - Browser tests need Python 3 and Playwright Chromium: run `npx playwright install chromium` once.
 - `playwright.config.js` starts a local Python HTTP server on port 8123.
 - Visual baselines are Windows Chromium snapshots; the workflow runs on Windows to keep rendering consistent. Review intentional screenshot changes before updating them with `npx playwright test tests/visual-regression.spec.js --update-snapshots`.
+- Run accessibility and visual Playwright suites sequentially; they share test output directories.
 - Mutation output is under ignored `reports/` and `.stryker-tmp/`; do not commit generated reports.
 - CI is defined in `.github/workflows/quality-gates.yml`. The existing Lighthouse workflow is separate and manual.
 
