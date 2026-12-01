@@ -27,12 +27,14 @@ The site is one static page made of HTML, CSS and plain JavaScript. It has no fr
 - **Static contact form.** It opens the visitor's own email app with the message filled in, so no server is needed.
 - **Tool cloud.** Every tool tagged on a case study appears as a button, sized by how many projects used it. Choosing one lists links to those case studies.
 - **Works offline and installs like an app.** A web app manifest and a small service worker (`sw.js`) cache the page after the first visit, so it opens without a connection and can be added to a phone's home screen.
+- **Privacy-friendly analytics.** [GoatCounter](https://www.goatcounter.com/) counts visits, copy-email clicks, contact-form submissions, printed résumés and CV downloads. It uses no cookies and stores nothing on the visitor's device, so no consent banner is needed. `main.js` sends the hits directly (no third-party script), and only from the live site, never from local or Docker previews.
 - **Security policy.** A Content Security Policy and a referrer policy are set with `<meta>` tags, because GitHub Pages can't send custom headers.
 - **Light icons.** Icons are an inline SVG sprite of 11 symbols instead of two icon fonts (about 2.4 MB removed).
 - **Copy email.** Every email address has a **Copy** button that copies it and shows a "Copied" toast.
 - **Printable résumé.** Printing the page (or saving it as PDF) gives a clean one-page A4 résumé: experience, skills and certifications in black on white, without the menu, portfolio or contact form.
 - **Accessibility.** The site has a skip link, semantic headings, focus styles and labelled controls, and it respects reduced-motion settings.
 - **Structured data.** The page includes Schema.org `Person` JSON-LD (employer, university, the three certifications, skills, email and image) and an `llms.txt` for search engines and AI tools.
+- **Visible test practice.** A "How this site is tested" panel explains the test pyramid, coverage and mutation scores, and links to the live CI workflow badges.
 
 ## Project structure
 
@@ -49,7 +51,7 @@ MyResume/
 │   │   ├── styles.css      # Design system: colour tokens, light/dark themes, grid, components
 │   │   └── hero.css        # Hero and side-menu styles (from the BootstrapMade template) + hero dark theme
 │   ├── js/
-│   │   └── main.js         # Theme toggle, side menu, Typed/AOS, reveal-on-scroll, filters, contact form
+│   │   └── main.js         # Theme toggle, side menu, Typed/AOS, reveal-on-scroll, filters, contact form, analytics
 │   ├── img/
 │   │   ├── hero-bg.jpg     # Hero and page background
 │   │   ├── favicon.svg
@@ -61,20 +63,28 @@ MyResume/
 │   ├── main.test.js        # Unit tests for assets/js/main.js, run against the real index.html
 │   ├── index.html.test.js  # Structural checks: navigation, accessibility, SEO, asset paths
 │   ├── static-files.test.js # Checks for 404.html, robots.txt and sitemap.xml
-│   └── helpers.js          # Loads the page into jsdom and mocks browser APIs
+│   ├── helpers.js          # Loads the page into jsdom and mocks browser APIs
+│   ├── accessibility.spec.js # Playwright + axe checks for WCAG 2.2 AA in both themes
+│   ├── visual-regression.spec.js # Responsive and print screenshots
+│   └── visual-regression.spec.js-snapshots/ # Committed Windows Chromium baselines
 ├── package.json            # Test scripts and dev dependencies (Jest + jsdom)
+├── package-lock.json       # Reproducible npm test-tool dependencies
 ├── jest.config.js          # Test environment, coverage target and thresholds
 ├── stryker.config.json     # Mutation testing (Stryker) for assets/js/main.js
+├── playwright.config.js    # Browser test settings and local HTTP server
 ├── DEPLOY.md               # Step-by-step publishing guide for beginners
 ├── ROADMAP.md              # Prioritised future work (static HTML/CSS/JS only)
+├── PRD.md                  # 12-month narrative roadmap for leadership: initiatives tied to business outcomes
 ├── Dockerfile              # nginx image that serves the site
 ├── docker/
 │   └── nginx.conf          # nginx site config: 404 page, no-cache sw.js, manifest type
+├── .github/workflows/
+│   ├── quality-gates.yml   # Unit/coverage, accessibility, visual and mutation jobs
+│   └── LightHouseCI.yml    # Manual Lighthouse audit of the live site
 ├── .dockerignore           # Keeps tests, node_modules and docs out of the image
 ├── llms.txt                # Site facts and SEO guidance for search engines and AI tools
+├── AGENTS.md               # Repository guidance for coding agents
 ├── CLAUDE.md               # Notes for AI coding assistants
-└── .github/workflows/
-    └── LightHouseCI.yml    # Manual Lighthouse audit of the live site
 ```
 
 ## Run it locally
@@ -90,18 +100,23 @@ You don't need to install anything.
 
 ## Tests and coverage
 
-The tests use [Jest](https://jestjs.io/) with jsdom, a simulated browser. They need [Node.js](https://nodejs.org/) 18 or later.
+The tests use [Jest](https://jestjs.io/) with jsdom and Playwright's Chromium browser. They need [Node.js](https://nodejs.org/) 20 or later.
 
 ```bash
-npm install             # once
-npm test                # run all tests
-npm run test:coverage   # run tests and write a coverage report
-npm run test:mutation   # Stryker mutation testing on main.js (about 19 min; report in reports/mutation/)
+npm install                    # once
+npm test                       # Jest unit, structure and static-file suites
+npm run test:coverage          # Jest with coverage thresholds
+npm run test:accessibility     # axe / WCAG 2.2 AA, light and dark
+npm run test:visual            # responsive and print screenshot comparisons
+npm run test:mutation          # Stryker mutation testing on main.js (about 20 min)
+npx playwright install chromium # once, for browser tests
 ```
 
 The coverage report opens from `coverage/lcov-report/index.html`. Coverage is measured on `assets/js/main.js`, the site's only script with logic, and the run fails if it drops below the thresholds in `jest.config.js`.
 
-- **`tests/main.test.js`** loads the real `index.html` and checks every behaviour in `main.js`: the theme toggle, side menu and scroll highlighting, Typed and AOS start-up, reveal-on-scroll, the clock, the portfolio filters, the tool cloud, the copy-email buttons, service-worker registration and contact-form validation. It also covers fallbacks, such as missing libraries or blocked storage.
+- Playwright uses the Python 3 HTTP server configured in `playwright.config.js`. Visual baselines are Windows Chromium screenshots; review changes before refreshing them with `npx playwright test tests/visual-regression.spec.js --update-snapshots`.
+- The test pyramid is represented by Jest unit/structure tests, real-browser axe checks, then responsive and print screenshot comparisons. The automated gates run on each push and pull request to `master`; the Lighthouse workflow remains manual and tests the live site.
+- **`tests/main.test.js`** loads the real `index.html` and checks every behaviour in `main.js`: the theme toggle, side menu and scroll highlighting, Typed and AOS start-up, reveal-on-scroll, the clock, the portfolio filters, the tool cloud, the copy-email buttons, service-worker registration, contact-form validation and analytics (page views, events, live-site-only and opt-out rules). It also covers fallbacks, such as missing libraries or blocked storage.
 - **`tests/index.html.test.js`** checks the page itself:
   - menu links match section IDs
   - there is one `h1`
@@ -111,8 +126,11 @@ The coverage report opens from `coverage/lcov-report/index.html`. Coverage is me
   - the JSON-LD is valid and its employer, university, certifications and skills match `llms.txt`
   - the print-only résumé header is present
   - the Content Security Policy is placed first and its script hash matches the inline script
+  - the GoatCounter endpoint is allowed by the policy, no analytics script is loaded, and every download link is tracked
   - every icon points at a symbol in the SVG sprite, and no icon fonts are used
 - **`tests/static-files.test.js`** checks `404.html`, `robots.txt`, `sitemap.xml`, the web app manifest and its icon sizes, and that `sw.js` caches files that exist under the same version as `index.html`.
+- **`tests/accessibility.spec.js`** runs axe-core against the live DOM in both themes and fails on WCAG 2.2 AA violations.
+- **`tests/visual-regression.spec.js`** compares Chromium screenshots at 375px, 768px and 1440px in both themes, including the testing panel, plus print output.
   - every local file the page references exists
 
 ## Editing content

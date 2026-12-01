@@ -5,9 +5,13 @@
   "scripts": {
     "test": "jest",
     "test:coverage": "jest --coverage",
-    "test:mutation": "stryker run"
+    "test:mutation": "stryker run",
+    "test:accessibility": "playwright test tests/accessibility.spec.js",
+    "test:visual": "playwright test tests/visual-regression.spec.js"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.1",
     "@stryker-mutator/core": "10.0.0",
     "@stryker-mutator/jest-runner": "10.0.0",
     "jest": "30.5.2",

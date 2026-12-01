@@ -97,6 +97,25 @@ describe("accessibility", () => {
     expect($(".theme-toggle").tagName).toBe("BUTTON");
     expect($(".theme-toggle").getAttribute("aria-label")).toBeTruthy();
     expect($(".mobile-nav-toggle").getAttribute("aria-label")).toBeTruthy();
+    $$("#navbar .scrollto").forEach((link) => expect(link.getAttribute("aria-label")).toBeTruthy());
+  });
+
+  test("explains the test pyramid and provides a labelled CI badge", () => {
+    expect($("#testing-title").textContent).toContain("How this site is tested");
+    expect($$("#testing .testing-pyramid li")).toHaveLength(3);
+    const badges = $$("#testing .testing-badge img");
+    expect(badges.map((badge) => badge.getAttribute("alt"))).toEqual([
+      "Quality gates workflow status on master",
+      "Lighthouse CI workflow status on master",
+    ]);
+    badges.forEach((badge) => {
+      expect(badge.getAttribute("width")).toBe("145");
+      expect(badge.getAttribute("height")).toBe("20");
+    });
+    expect($$("#testing .testing-workflow").map((link) => link.href)).toEqual([
+      "https://github.com/Mitesh411/MyResume/actions/workflows/quality-gates.yml",
+      "https://github.com/Mitesh411/MyResume/actions/workflows/LightHouseCI.yml",
+    ]);
   });
 });
 
@@ -171,6 +190,10 @@ describe("security headers (meta)", () => {
     expect(directive("font-src")).toContain("https://fonts.gstatic.com");
   });
 
+  test("allows the workflow badge image origin", () => {
+    expect(directive("img-src").split(" ")).toContain("https://github.com");
+  });
+
   test("every external script and stylesheet is allowed by the policy", () => {
     $$("script[src], link[rel=stylesheet]").forEach((el) => {
       const url = el.getAttribute("src") || el.getAttribute("href");
@@ -179,6 +202,19 @@ describe("security headers (meta)", () => {
       const allowed = el.tagName === "SCRIPT" ? directive("script-src") : directive("style-src");
       expect({ url, allowed: allowed.includes(origin) }).toEqual({ url, allowed: true });
     });
+  });
+
+  test("analytics: a GoatCounter endpoint the policy allows for beacons and images, and no third-party script", () => {
+    const endpoint = $('meta[name="goatcounter"]').getAttribute("content");
+    expect(endpoint).toMatch(/^https:\/\/[a-z0-9-]+\.goatcounter\.com\/count$/);
+    const origin = new URL(endpoint).origin;
+    expect(directive("connect-src").split(" ")).toContain(origin);
+    expect(directive("img-src").split(" ")).toContain(origin);
+    expect($$('script[src*="goatcounter"], script[src*="gc.zgo.at"]')).toHaveLength(0);
+  });
+
+  test("every download link is tracked as an analytics event", () => {
+    $$("a[download]").forEach((a) => expect(a.getAttribute("data-track")).toMatch(/^[a-z0-9-]+$/));
   });
 });
 

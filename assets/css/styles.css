@@ -1327,6 +1327,100 @@ html:not(.js) .toolcloud-section {
   color: var(--pass);
 }
 
+/* ---------- Testing practice ---------- */
+.testing-overview {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(16px, 2.4vw, 32px);
+  row-gap: 32px;
+}
+
+.testing-status {
+  grid-column: 1 / span 4;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 12px;
+}
+
+.testing-badge {
+  display: inline-flex;
+  min-height: 28px;
+  align-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-2);
+}
+
+.testing-badge img {
+  width: 145px;
+  height: 20px;
+}
+
+.testing-workflow {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  text-underline-offset: 0.25em;
+}
+
+.testing-metrics {
+  grid-column: 5 / span 8;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+}
+
+.testing-metrics > div {
+  padding-top: 12px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.testing-metrics dd {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+}
+
+.testing-metrics strong {
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 400;
+}
+
+.testing-pyramid {
+  margin-top: clamp(48px, 7vw, 88px);
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.testing-pyramid h3 {
+  margin-bottom: 24px;
+}
+
+.testing-pyramid ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 40px);
+}
+
+.testing-pyramid li {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.testing-pyramid__level {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.testing-pyramid li p {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font-size: 0.92rem;
+}
+
 /* ---------- Reveal motion ---------- */
 .js [data-reveal] {
   opacity: 0;
@@ -1423,6 +1517,15 @@ html:not(.js) .toolcloud-section {
     grid-column: span 6 !important;
   }
 
+  .testing-status,
+  .testing-metrics {
+    grid-column: 1 / -1;
+  }
+
+  .testing-pyramid ol {
+    grid-template-columns: 1fr;
+  }
+
   .portrait {
     max-width: 280px;
   }
@@ -1485,6 +1588,7 @@ html:not(.js) .toolcloud-section {
   #portfolio,
   #services,
   #contact,
+  #testing,
   .site-footer,
   .toast,
   .copy-email,
