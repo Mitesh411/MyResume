@@ -1,5 +1,7 @@
 .git
 .github
+.gitignore
+.dockerignore
 .vscode
 .jules
 .qodo
@@ -9,6 +11,9 @@ tests
 package.json
 package-lock.json
 jest.config.js
+playwright.config.js
+playwright-report
+test-results
 *.md
 reports
 .stryker-tmp
