@@ -218,7 +218,6 @@
   background: none;
   font-size: 28px;
   transition: all 0.4s;
-  outline: none !important;
   line-height: 0;
   cursor: pointer;
   border-radius: 50px;

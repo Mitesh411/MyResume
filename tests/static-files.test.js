@@ -146,16 +146,44 @@ describe("404.html security headers", () => {
 
 describe("Docker image (nginx)", () => {
   const dockerfile = read("Dockerfile");
+  const dockerignore = read(".dockerignore");
   const conf = read("docker/nginx.conf");
 
-  test("installs the site config and doesn't serve the build files", () => {
+  test("installs the site config and copies only public site files", () => {
+    expect(dockerfile).toMatch(/^FROM\s+nginx:/m);
     expect(dockerfile).toContain("COPY docker/nginx.conf /etc/nginx/conf.d/default.conf");
-    expect(dockerfile).toMatch(/rm -rf \/usr\/share\/nginx\/html\/docker \/usr\/share\/nginx\/html\/Dockerfile/);
+    expect(dockerfile).not.toMatch(/COPY\s+\.\s+\/usr\/share\/nginx\/html/);
+    [
+      "index.html",
+      "404.html",
+      "manifest.webmanifest",
+      "sw.js",
+      "robots.txt",
+      "sitemap.xml",
+      "llms.txt",
+      "assets",
+    ].forEach((entry) => expect(dockerfile).toContain(entry));
   });
 
-  test("serves 404.html for missing URLs, like GitHub Pages", () => {
+  test(".dockerignore excludes test configs, reports, docs and dotfiles", () => {
+    const ignored = dockerignore.split(/\r?\n/).map((line) => line.trim());
+    [
+      ".git",
+      ".github",
+      ".gitignore",
+      ".dockerignore",
+      "tests",
+      "playwright.config.js",
+      "playwright-report",
+      "test-results",
+      "*.md",
+    ].forEach((pattern) => expect(ignored).toContain(pattern));
+  });
+
+  test("serves 404.html for missing URLs and blocks dotfiles", () => {
     expect(conf).toMatch(/error_page 404 \/404\.html;/);
     expect(conf).toMatch(/try_files \$uri \$uri\/ =404;/);
+    expect(conf).toMatch(/location ~ \/\\\. \{\s*return 404;\s*\}/);
   });
 
   test("404.html stays directly reachable, because sw.js precaches it", () => {
@@ -166,6 +194,22 @@ describe("Docker image (nginx)", () => {
   test("sw.js is never cached and the manifest has its media type", () => {
     expect(conf).toMatch(/location = \/sw\.js\s*\{[^}]*Cache-Control "no-cache"/);
     expect(conf).toContain("application/manifest+json");
+  });
+
+  test("hides server version and sends HTTP security headers on all responses including sw.js", () => {
+    expect(conf).toMatch(/server_tokens off;/);
+    const requiredHeaders = [
+      'add_header Content-Security-Policy "frame-ancestors \'none\';" always;',
+      'add_header X-Frame-Options "DENY" always;',
+      'add_header X-Content-Type-Options "nosniff" always;',
+      'add_header Referrer-Policy "strict-origin-when-cross-origin" always;',
+      'add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;',
+    ];
+    const swBlock = conf.match(/location = \/sw\.js\s*\{([^}]*)\}/)[1];
+    requiredHeaders.forEach((header) => {
+      expect(conf).toContain(header);
+      expect(swBlock).toContain(header);
+    });
   });
 });
 
