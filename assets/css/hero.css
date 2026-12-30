@@ -470,3 +470,52 @@
     right: 64px;
   }
 }
+
+/* Smoothly reveal desktop navigation labels instead of toggling display.
+   Keep the collapsed icon pill compact; expand it while hovered or focused. */
+@media (min-width: 992px) {
+  .nav-menu a,
+  .nav-menu a:focus {
+    width: 56px;
+    transition: width 0.28s ease, color 0.28s ease, background-color 0.28s ease;
+  }
+
+  .nav-menu a span,
+  .nav-menu a:focus span {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateX(-6px);
+    white-space: nowrap;
+    transition:
+      opacity 0.18s ease,
+      transform 0.18s ease,
+      visibility 0s linear 0.18s;
+  }
+
+  .nav-menu a:hover,
+  .nav-menu li:hover > a,
+  .nav-menu a:focus-visible {
+    width: 160px;
+  }
+
+  .nav-menu a:hover span,
+  .nav-menu li:hover > a span,
+  .nav-menu a:focus-visible span {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition:
+      opacity 0.2s ease 0.06s,
+      transform 0.2s ease 0.06s,
+      visibility 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu a,
+  .nav-menu a span {
+    transition: none !important;
+    transform: none !important;
+  }
+}
