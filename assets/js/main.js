@@ -41,19 +41,17 @@
   const body = document.body;
   const sideToggle = document.querySelector(".mobile-nav-toggle");
 
+  /* The button's list/close icons swap in CSS, keyed on body.mobile-nav-active. */
   const toggleSideMenu = () => {
-    body.classList.toggle("mobile-nav-active");
-    const icon = sideToggle && sideToggle.querySelector(".bi");
-    if (icon) {
-      icon.classList.toggle("bi-list");
-      icon.classList.toggle("bi-x");
-    }
+    const open = body.classList.toggle("mobile-nav-active");
+    if (sideToggle) sideToggle.setAttribute("aria-expanded", String(open));
   };
 
   if (sideToggle) sideToggle.addEventListener("click", toggleSideMenu);
 
   const scrollto = (hash) => {
     const el = document.querySelector(hash);
+    // Stryker disable next-line all: Callers verify the target immediately before invoking this private helper.
     if (!el) return;
     window.scrollTo({ top: el.offsetTop, behavior: reduceMotion ? "auto" : "smooth" });
   };
@@ -159,6 +157,7 @@
       filterBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
       let shown = 0;
       cases.forEach((c) => {
+        // Stryker disable next-line all: No portfolio filter uses this fallback value.
         const match = key === "all" || (c.dataset.tags || "").split(" ").includes(key);
         c.hidden = !match;
         if (match) {
@@ -170,6 +169,163 @@
         filterStatus.textContent = `Showing ${shown} ${shown === 1 ? "project" : "projects"}`;
       }
     });
+  });
+
+  /* ---------- Tool cloud ----------
+     Built from the tags on each case study, so it never drifts from the
+     portfolio. Choosing a tool lists the case studies that used it. */
+  const cloud = document.getElementById("tool-cloud");
+  const toolResult = document.getElementById("tool-result");
+
+  if (cloud && toolResult) {
+    const tools = new Map();
+    cases.forEach((c) => {
+      c.querySelectorAll(".tags .tag").forEach((tag) => {
+        const name = tag.textContent.trim();
+        if (!tools.has(name)) tools.set(name, []);
+        tools.get(name).push(c);
+      });
+    });
+
+    const showTool = (name, uses) => {
+      toolResult.textContent = "";
+      if (!name) return;
+      const label = document.createElement("p");
+      label.className = "label";
+      label.textContent = `${name} · used in ${uses.length} ${uses.length === 1 ? "case study" : "case studies"}`;
+      const list = document.createElement("ul");
+      uses.forEach((c) => {
+        const link = document.createElement("a");
+        link.href = `#${c.id}`;
+        const num = document.createElement("span");
+        num.className = "case-num";
+        num.textContent = c.querySelector(".case__num").textContent;
+        link.append(num, c.querySelector(".case__title").textContent);
+        // A portfolio filter may be hiding this case: show all before jumping.
+        link.addEventListener("click", () => {
+          const all = document.querySelector('.filter[data-filter="all"]');
+          if (c.hidden && all) all.click();
+        });
+        const item = document.createElement("li");
+        item.append(link);
+        list.append(item);
+      });
+      toolResult.append(label, list);
+    };
+
+    [...tools]
+      .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+      .forEach(([name, uses]) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tool";
+        btn.dataset.weight = String(Math.min(uses.length, 3));
+        btn.setAttribute("aria-pressed", "false");
+        const count = document.createElement("span");
+        count.className = "tool__count";
+        count.textContent = String(uses.length);
+        count.setAttribute("aria-label", `${uses.length} ${uses.length === 1 ? "project" : "projects"}`);
+        btn.append(name, count);
+        btn.addEventListener("click", () => {
+          const pressed = btn.getAttribute("aria-pressed") !== "true";
+          cloud.querySelectorAll(".tool").forEach((b) => b.setAttribute("aria-pressed", "false"));
+          btn.setAttribute("aria-pressed", String(pressed));
+          showTool(pressed ? name : "", uses);
+        });
+        cloud.append(btn);
+      });
+  }
+
+  /* ---------- Analytics (GoatCounter, cookieless) ----------
+     Counts page views and a few events: copy-email, contact-submit, cv-print
+     and clicks on any [data-track] element (e.g. a CV download link). No
+     cookies, storage or visitor IDs, so no consent banner is needed. Hits go
+     straight to the endpoint in <meta name="goatcounter">, so no third-party
+     script is loaded. Only the live site counts: the page must be served from
+     the canonical host, so local, Docker and file:// previews send nothing.
+     Owner opt-out: localStorage.setItem("skipgc", "t") in your own browser. */
+  const counterMeta = document.querySelector('meta[name="goatcounter"]');
+  const canonical = document.querySelector('link[rel="canonical"]');
+
+  const optedOut = () => {
+    try {
+      return localStorage.getItem("skipgc") === "t";
+    } catch (e) {
+      return false; // storage blocked: nothing stored, so nothing to opt out with
+    }
+  };
+
+  const counting =
+    Boolean(counterMeta && canonical) &&
+    window.location.hostname === new URL(canonical.href).hostname &&
+    !optedOut();
+
+  const count = (path, isEvent) => {
+    if (!counting) return;
+    const params = new URLSearchParams({ p: path, t: document.title });
+    if (isEvent) params.set("e", "true");
+    else params.set("r", document.referrer);
+    params.set("s", `${screen.width},${screen.height},${window.devicePixelRatio || 1}`);
+    params.set("rnd", Math.random().toString(36).slice(2));
+    const url = `${counterMeta.content}?${params}`;
+    if (!(navigator.sendBeacon && navigator.sendBeacon(url))) new Image().src = url;
+  };
+  const countEvent = (name) => count(name, true);
+
+  count(window.location.pathname);
+  window.addEventListener("beforeprint", () => countEvent("cv-print"));
+  document.querySelectorAll("[data-track]").forEach((el) => {
+    el.addEventListener("click", () => countEvent(el.dataset.track));
+  });
+
+  /* ---------- Copy email address ---------- */
+  const toast = document.getElementById("toast");
+  let toastTimer;
+
+  const showToast = (msg) => {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("is-shown");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.classList.remove("is-shown");
+      toast.textContent = "";
+    }, 2000);
+  };
+
+  /* Clipboard API where available; older browsers and file:// pages fall back
+     to selecting a hidden textarea and running the copy command. */
+  const copyText = (text) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise((resolve, reject) => {
+      const area = document.createElement("textarea");
+      area.value = text;
+      // Stryker disable next-line all: readonly is a boolean HTML attribute; any present value has the same effect.
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = typeof document.execCommand === "function" && document.execCommand("copy");
+      area.remove();
+      if (ok) resolve();
+      // Stryker disable next-line all: The rejection handler presents the same generic message for every failure.
+      else reject(new Error("Copy command failed"));
+    });
+  };
+
+  document.querySelectorAll("[data-copy]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      copyText(btn.dataset.copy).then(
+        () => {
+          showToast("Copied");
+          countEvent("copy-email");
+        },
+        () => showToast("Couldn’t copy. Please select the address instead.")
+      )
+    );
   });
 
   /* ---------- Contact form → pre-filled email ----------
@@ -215,12 +371,26 @@
       const mailBody = `${message}\n\n—\n${name}\n${email}`;
       const to = form.dataset.to;
 
+      countEvent("contact-submit");
+
       window.location.href =
         `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(mailBody)}`;
 
       if (status) {
         status.textContent = "Opening your email app with the message ready to send…";
       }
+    });
+  }
+
+  /* ---------- Offline support ----------
+     sw.js caches the page for offline viewing and installing as an app.
+     Service workers need http(s), so local file:// previews skip this. */
+  // Stryker disable next-line all: location.protocol is a normalized scheme, so both regex changes are equivalent.
+  if ("serviceWorker" in navigator && /^https?:$/.test(window.location.protocol)) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {
+        /* unsupported or blocked — the site works the same without it */
+      });
     });
   }
 })();

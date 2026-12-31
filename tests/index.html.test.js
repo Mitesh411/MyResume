@@ -97,6 +97,25 @@ describe("accessibility", () => {
     expect($(".theme-toggle").tagName).toBe("BUTTON");
     expect($(".theme-toggle").getAttribute("aria-label")).toBeTruthy();
     expect($(".mobile-nav-toggle").getAttribute("aria-label")).toBeTruthy();
+    $$("#navbar .scrollto").forEach((link) => expect(link.getAttribute("aria-label")).toBeTruthy());
+  });
+
+  test("explains the test pyramid and provides a labelled CI badge", () => {
+    expect($("#testing-title").textContent).toContain("How this site is tested");
+    expect($$("#testing .testing-pyramid li")).toHaveLength(3);
+    const badges = $$("#testing .testing-badge img");
+    expect(badges.map((badge) => badge.getAttribute("alt"))).toEqual([
+      "Quality gates workflow status on master",
+      "Lighthouse CI workflow status on master",
+    ]);
+    badges.forEach((badge) => {
+      expect(badge.getAttribute("width")).toBe("145");
+      expect(badge.getAttribute("height")).toBe("20");
+    });
+    expect($$("#testing .testing-workflow").map((link) => link.href)).toEqual([
+      "https://github.com/Mitesh411/MyResume/actions/workflows/quality-gates.yml",
+      "https://github.com/Mitesh411/MyResume/actions/workflows/LightHouseCI.yml",
+    ]);
   });
 });
 
@@ -138,6 +157,144 @@ describe("SEO metadata (llms.txt rules)", () => {
     expect(data.sameAs).toEqual(
       expect.arrayContaining(["https://github.com/Mitesh411"])
     );
+  });
+});
+
+describe("security headers (meta)", () => {
+  const crypto = require("crypto");
+  const csp = () => $('meta[http-equiv="Content-Security-Policy"]').getAttribute("content");
+  const directive = (name) => (csp().split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `)) || "");
+
+  test("CSP and referrer policy come before any script or stylesheet", () => {
+    const head = [...doc.head.children];
+    const cspAt = head.indexOf($('meta[http-equiv="Content-Security-Policy"]'));
+    const firstResource = head.findIndex((el) => el.matches("script, link[rel=stylesheet]"));
+    expect(cspAt).toBeGreaterThan(-1);
+    expect(cspAt).toBeLessThan(firstResource);
+    expect($('meta[name="referrer"]').getAttribute("content")).toBe("strict-origin-when-cross-origin");
+  });
+
+  test("script-src allows only same-origin files plus the inline theme script's hash", () => {
+    const inline = $$("script:not([src]):not([type])");
+    expect(inline).toHaveLength(1);
+    const hash = crypto.createHash("sha256").update(inline[0].textContent.replace(/\r\n?/g, "\n")).digest("base64");
+    expect(directive("script-src")).toBe(`script-src 'self' 'sha256-${hash}'`);
+  });
+
+  test("locks down objects, base URI and forms, and allows Google Fonts", () => {
+    expect(directive("default-src")).toBe("default-src 'self'");
+    expect(directive("object-src")).toBe("object-src 'none'");
+    expect(directive("base-uri")).toBe("base-uri 'self'");
+    expect(directive("form-action")).toBe("form-action mailto:");
+    expect(directive("style-src")).toContain("https://fonts.googleapis.com");
+    expect(directive("font-src")).toContain("https://fonts.gstatic.com");
+  });
+
+  test("allows the workflow badge image origin", () => {
+    expect(directive("img-src").split(" ")).toContain("https://github.com");
+  });
+
+  test("every external script and stylesheet is allowed by the policy", () => {
+    $$("script[src], link[rel=stylesheet]").forEach((el) => {
+      const url = el.getAttribute("src") || el.getAttribute("href");
+      if (!/^https?:/.test(url)) return;
+      const origin = new URL(url).origin;
+      const allowed = el.tagName === "SCRIPT" ? directive("script-src") : directive("style-src");
+      expect({ url, allowed: allowed.includes(origin) }).toEqual({ url, allowed: true });
+    });
+  });
+
+  test("analytics: a GoatCounter endpoint the policy allows for beacons and images, and no third-party script", () => {
+    const endpoint = $('meta[name="goatcounter"]').getAttribute("content");
+    expect(endpoint).toMatch(/^https:\/\/[a-z0-9-]+\.goatcounter\.com\/count$/);
+    const origin = new URL(endpoint).origin;
+    expect(directive("connect-src").split(" ")).toContain(origin);
+    expect(directive("img-src").split(" ")).toContain(origin);
+    expect($$('script[src*="goatcounter"], script[src*="gc.zgo.at"]')).toHaveLength(0);
+  });
+
+  test("every download link is tracked as an analytics event", () => {
+    $$("a[download]").forEach((a) => expect(a.getAttribute("data-track")).toMatch(/^[a-z0-9-]+$/));
+  });
+});
+
+describe("icons (inline SVG sprite)", () => {
+  test("no icon fonts are loaded or used", () => {
+    expect($$('link[href*="boxicons"], link[href*="bootstrap-icons"]')).toHaveLength(0);
+    expect($$('[class^="bx"], [class*=" bx"], [class^="bi "], [class*=" bi-"]')).toHaveLength(0);
+  });
+
+  test("every icon points at a symbol in the sprite", () => {
+    const uses = $$("svg.icon use");
+    expect(uses.length).toBeGreaterThanOrEqual(12);
+    uses.forEach((u) => {
+      const ref = u.getAttribute("href");
+      expect({ ref, found: !!$(`.sprite symbol${ref}`) }).toEqual({ ref, found: true });
+    });
+  });
+
+  test("icons are hidden from screen readers; their links and buttons have labels", () => {
+    $$("svg.icon").forEach((svg) => expect(svg.getAttribute("aria-hidden")).toBe("true"));
+    $$("#hero .social-links a, #hero .social-links button, .mobile-nav-toggle").forEach((el) =>
+      expect(el.getAttribute("aria-label")).toBeTruthy()
+    );
+  });
+});
+
+describe("installable app (PWA)", () => {
+  test("links the manifest and an Apple touch icon", () => {
+    expect($('link[rel="manifest"]').getAttribute("href")).toBe("manifest.webmanifest");
+    expect($('link[rel="apple-touch-icon"]').getAttribute("href")).toBe("assets/img/icons/apple-touch-icon.png");
+  });
+});
+
+describe("Person JSON-LD (rich results)", () => {
+  const data = () => JSON.parse($('script[type="application/ld+json"]').textContent);
+  const llms = fs.readFileSync(path.join(ROOT, "llms.txt"), "utf8");
+
+  test("names the current employer and university from llms.txt", () => {
+    expect(data().worksFor).toMatchObject({ "@type": "Organization", name: "CREST InfoSystems Pvt. Ltd." });
+    expect(data().alumniOf).toMatchObject({ "@type": "CollegeOrUniversity", name: "UKA Tarsadia University" });
+    expect(llms).toContain("CREST InfoSystems Pvt. Ltd.");
+    expect(llms).toContain("UKA Tarsadia University");
+  });
+
+  test("lists all three certifications, with Credly links matching the page", () => {
+    const creds = data().hasCredential;
+    expect(creds).toHaveLength(3);
+    creds.forEach((c) => {
+      expect(c["@type"]).toBe("EducationalOccupationalCredential");
+      expect(c.credentialCategory).toBe("certification");
+      expect($(`a[href="${c.url}"]`)).not.toBeNull();
+    });
+  });
+
+  test("knowsAbout covers every skill listed in llms.txt", () => {
+    const skills = llms.match(/^- Skills: (.+)$/m)[1].split(", ").flatMap((s) => s.split("/"));
+    expect(data().knowsAbout).toEqual(expect.arrayContaining(skills));
+  });
+
+  test("has email, url and an image that exists locally", () => {
+    const d = data();
+    expect(d.email).toBe("mailto:dandademitesh@gmail.com");
+    expect(d.url).toBe("https://mitesh411.github.io/MyResume/");
+    expect(fs.existsSync(path.join(ROOT, d.image.replace(d.url, "")))).toBe(true);
+  });
+});
+
+describe("print résumé", () => {
+  test("has a print-only header with name and contact details, hidden from screen readers", () => {
+    const header = $(".print-header");
+    expect(header.getAttribute("aria-hidden")).toBe("true");
+    expect(header.textContent).toContain("Mitesh Dandade");
+    expect(header.textContent).toContain("dandademitesh@gmail.com");
+  });
+
+  test("styles.css has a print stylesheet that shows the header", () => {
+    const css = fs.readFileSync(path.join(ROOT, "assets/css/styles.css"), "utf8");
+    const print = css.slice(css.indexOf("@media print"));
+    expect(print).toMatch(/@page\s*\{/);
+    expect(print).toMatch(/\.print-header\s*\{\s*display:\s*block/);
   });
 });
 
