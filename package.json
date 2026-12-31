@@ -3,6 +3,7 @@
   "private": true,
   "description": "Mitesh Dandade's resume/portfolio site — unit tests for index.html and assets/js/main.js",
   "scripts": {
+    "bump": "node scripts/bump.js",
     "test": "jest",
     "test:coverage": "jest --coverage",
     "test:mutation": "stryker run",

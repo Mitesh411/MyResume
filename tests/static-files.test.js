@@ -173,6 +173,7 @@ describe("Docker image (nginx)", () => {
       ".gitignore",
       ".dockerignore",
       "tests",
+      "scripts",
       "playwright.config.js",
       "playwright-report",
       "test-results",
@@ -268,5 +269,44 @@ describe("hero.css dark theme uses the palette", () => {
     const os = rules(dark.slice(media), ':root:not([data-theme="light"])');
     expect(forced.length).toBeGreaterThan(8);
     expect(os).toEqual(forced);
+  });
+});
+
+describe("cache-busting bump script (scripts/bump.js)", () => {
+  const os = require("os");
+  const { formatDate, bumpVersion } = require("../scripts/bump");
+
+  test("package.json exposes npm run bump", () => {
+    const pkg = JSON.parse(read("package.json"));
+    expect(pkg.scripts.bump).toBe("node scripts/bump.js");
+  });
+
+  test("formatDate returns YYYYMMDD", () => {
+    expect(formatDate(new Date(2026, 11, 31))).toBe("20261231");
+    expect(formatDate(new Date(2027, 0, 5))).toBe("20270105");
+  });
+
+  test("bumpVersion updates all three ?v= links in index.html and VERSION in sw.js", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "myresume-bump-"));
+    try {
+      fs.copyFileSync(path.join(ROOT, "index.html"), path.join(tmp, "index.html"));
+      fs.copyFileSync(path.join(ROOT, "sw.js"), path.join(tmp, "sw.js"));
+
+      const result = bumpVersion(tmp, "20270115");
+      expect(result).toEqual({ version: "20270115", updatedAssets: 3 });
+
+      const bumpedIndex = fs.readFileSync(path.join(tmp, "index.html"), "utf8");
+      const bumpedSw = fs.readFileSync(path.join(tmp, "sw.js"), "utf8");
+      expect(bumpedIndex).toContain("assets/css/styles.css?v=20270115");
+      expect(bumpedIndex).toContain("assets/css/hero.css?v=20270115");
+      expect(bumpedIndex).toContain("assets/js/main.js?v=20270115");
+      expect(bumpedSw).toContain('const VERSION = "20270115";');
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  test("bumpVersion rejects invalid version formats", () => {
+    expect(() => bumpVersion(ROOT, "2026-12-31")).toThrow(/Invalid version/);
   });
 });

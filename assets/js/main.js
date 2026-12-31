@@ -65,6 +65,22 @@
     });
   });
 
+  /* ---------- Reset to Hero on initial load and page refresh ---------- */
+  if ("scrollRestoration" in window.history) {
+    window.history.scrollRestoration = "manual";
+  }
+
+  const clearHash = () => {
+    if (!window.location.hash) return;
+    try {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}`);
+    } catch (e) {
+      /* history API unavailable on restricted origins */
+    }
+  };
+
+  clearHash();
+
   // Highlight the menu item for the section in view.
   const navLinks = [...document.querySelectorAll("#navbar .scrollto")];
   const navbarlinksActive = () => {
@@ -77,14 +93,34 @@
       link.classList.toggle("active", inView);
     });
   };
-  window.addEventListener("load", navbarlinksActive);
   document.addEventListener("scroll", navbarlinksActive, { passive: true });
 
   window.addEventListener("load", () => {
-    if (window.location.hash && document.querySelector(window.location.hash)) {
-      scrollto(window.location.hash);
-    }
+    clearHash();
+    window.scrollTo({ top: 0, behavior: "auto" });
+    navbarlinksActive();
   });
+
+  /* ---------- Back-to-top link ---------- */
+  const backToTop = document.querySelector(".back-to-top");
+  if (backToTop) {
+    const toggleBackToTop = () => {
+      backToTop.hidden = window.scrollY <= window.innerHeight;
+    };
+    toggleBackToTop();
+    document.addEventListener("scroll", toggleBackToTop, { passive: true });
+    window.addEventListener("resize", toggleBackToTop, { passive: true });
+
+    backToTop.addEventListener("click", (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+      const topTarget = document.getElementById("hero");
+      if (topTarget) {
+        if (!topTarget.hasAttribute("tabindex")) topTarget.setAttribute("tabindex", "-1");
+        topTarget.focus({ preventScroll: true });
+      }
+    });
+  }
 
   /* ---------- Hero type effect + AOS (same settings as the original) ---------- */
   const typed = document.querySelector(".typed");

@@ -19,6 +19,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://mitesh411.github.io/MyResume/">
   <meta property="og:site_name" content="Mitesh Dandade">
+  <meta property="og:locale" content="en_IN">
   <meta property="og:image" content="https://mitesh411.github.io/MyResume/assets/img/og-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -46,23 +47,43 @@
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "Person",
-    "@id": "https://mitesh411.github.io/MyResume/#person",
-    "name": "Mitesh Dandade",
-    "url": "https://mitesh411.github.io/MyResume/",
-    "image": "https://mitesh411.github.io/MyResume/assets/img/og-card.png",
-    "email": "mailto:dandademitesh@gmail.com",
-    "jobTitle": "QA Lead – Test Automation",
-    "worksFor": { "@type": "Organization", "name": "CREST InfoSystems Pvt. Ltd.", "address": { "@type": "PostalAddress", "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN" } },
-    "alumniOf": { "@type": "CollegeOrUniversity", "name": "UKA Tarsadia University", "address": { "@type": "PostalAddress", "addressLocality": "Bardoli", "addressRegion": "Gujarat", "addressCountry": "IN" } },
-    "hasCredential": [
-      { "@type": "EducationalOccupationalCredential", "name": "ISTQB Certified Tester Foundation Level v4.0 (CTFL)", "credentialCategory": "certification", "recognizedBy": { "@type": "Organization", "name": "ISTQB" }, "url": "https://www.istqb.in/about-us/certified-tester/foundation-level" },
-      { "@type": "EducationalOccupationalCredential", "name": "AWS Certified Cloud Practitioner", "credentialCategory": "certification", "recognizedBy": { "@type": "Organization", "name": "Amazon Web Services" }, "url": "https://www.credly.com/badges/ed9ba8f1-8e4a-47c5-81a8-22e13ba5bf16/public_url" },
-      { "@type": "EducationalOccupationalCredential", "name": "Microsoft Certified: Azure Fundamentals (AZ-900)", "credentialCategory": "certification", "recognizedBy": { "@type": "Organization", "name": "Microsoft" }, "url": "https://www.credly.com/badges/0afcb821-9c80-415a-a6ae-c29b014ab589/public_url" }
-    ],
-    "knowsAbout": ["Selenium WebDriver", "Playwright", "TestNG", "Cucumber (BDD)", "REST Assured", "Java", "JavaScript", "TypeScript", "Jenkins", "GitHub Actions", "GitLab CI", "Docker", "Maven", "Postman", "JMeter", "OWASP ZAP", "MobSF", "Gremlin", "MySQL", "PostgreSQL", "Claude", "GitHub Copilot", "Cursor", "OpenAI Codex", "Playwright MCP"],
-    "address": { "@type": "PostalAddress", "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN" },
-    "sameAs": ["https://www.linkedin.com/in/mitesh-dandade-1a62085b", "https://github.com/Mitesh411"]
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://mitesh411.github.io/MyResume/#website",
+        "url": "https://mitesh411.github.io/MyResume/",
+        "name": "Mitesh Dandade — QA Lead & Test Automation",
+        "inLanguage": "en-IN",
+        "publisher": { "@id": "https://mitesh411.github.io/MyResume/#person" }
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": "https://mitesh411.github.io/MyResume/#profilepage",
+        "url": "https://mitesh411.github.io/MyResume/",
+        "name": "Mitesh Dandade — QA Lead & Test Automation",
+        "inLanguage": "en-IN",
+        "isPartOf": { "@id": "https://mitesh411.github.io/MyResume/#website" },
+        "mainEntity": {
+          "@type": "Person",
+          "@id": "https://mitesh411.github.io/MyResume/#person",
+          "name": "Mitesh Dandade",
+          "url": "https://mitesh411.github.io/MyResume/",
+          "image": "https://mitesh411.github.io/MyResume/assets/img/og-card.png",
+          "email": "mailto:dandademitesh@gmail.com",
+          "jobTitle": "QA Lead – Test Automation",
+          "worksFor": { "@type": "Organization", "name": "CREST InfoSystems Pvt. Ltd.", "address": { "@type": "PostalAddress", "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN" } },
+          "alumniOf": { "@type": "CollegeOrUniversity", "name": "UKA Tarsadia University", "address": { "@type": "PostalAddress", "addressLocality": "Bardoli", "addressRegion": "Gujarat", "addressCountry": "IN" } },
+          "hasCredential": [
+            { "@type": "EducationalOccupationalCredential", "name": "ISTQB Certified Tester Foundation Level v4.0 (CTFL)", "credentialCategory": "certification", "recognizedBy": { "@type": "Organization", "name": "ISTQB" }, "url": "https://www.istqb.in/about-us/certified-tester/foundation-level" },
+            { "@type": "EducationalOccupationalCredential", "name": "AWS Certified Cloud Practitioner", "credentialCategory": "certification", "recognizedBy": { "@type": "Organization", "name": "Amazon Web Services" }, "url": "https://www.credly.com/badges/ed9ba8f1-8e4a-47c5-81a8-22e13ba5bf16/public_url" },
+            { "@type": "EducationalOccupationalCredential", "name": "Microsoft Certified: Azure Fundamentals (AZ-900)", "credentialCategory": "certification", "recognizedBy": { "@type": "Organization", "name": "Microsoft" }, "url": "https://www.credly.com/badges/0afcb821-9c80-415a-a6ae-c29b014ab589/public_url" }
+          ],
+          "knowsAbout": ["Selenium WebDriver", "Playwright", "TestNG", "Cucumber (BDD)", "REST Assured", "Java", "JavaScript", "TypeScript", "Jenkins", "GitHub Actions", "GitLab CI", "Docker", "Maven", "Postman", "JMeter", "OWASP ZAP", "MobSF", "Gremlin", "MySQL", "PostgreSQL", "Claude", "GitHub Copilot", "Cursor", "OpenAI Codex", "Playwright MCP"],
+          "address": { "@type": "PostalAddress", "addressLocality": "Surat", "addressRegion": "Gujarat", "addressCountry": "IN" },
+          "sameAs": ["https://www.linkedin.com/in/mitesh-dandade-1a62085b", "https://github.com/Mitesh411"]
+        }
+      }
+    ]
   }
   </script>
 </head>
@@ -209,7 +230,7 @@
           <!-- To use a real photo: add it as assets/img/portrait.jpg and
                uncomment the <img> below (keep width/height for layout stability). -->
           <div class="portrait">
-            <span class="portrait__mono" aria-hidden="true">md</span>
+            <span class="portrait__mono" aria-hidden="true"> M D </span>
             <!-- <img src="assets/img/portrait.jpg" alt="Portrait of Mitesh Dandade" width="720" height="900"> -->
             <span class="portrait__caption label">Fig. 1 — The author</span>
           </div>
@@ -891,6 +912,10 @@
       </div>
     </div>
   </footer>
+
+  <a class="back-to-top" href="#hero" aria-label="Back to top" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </a>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

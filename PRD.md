@@ -1,6 +1,6 @@
 # MyResume — 12-Month Product Roadmap
 
-_December 2026 – November 2027 · Prepared 2026-11-19 · Owner: Mitesh Dandade_
+_December 2026 – November 2027 · Prepared 2026-11-19 · Updated 2026-12-31 · Owner: Mitesh Dandade_
 
 This document tells the story of where the portfolio site goes over the next twelve months and why. Each initiative is tied to the outcome it is meant to change. The detailed backlog, with effort estimates and technical notes, lives in [ROADMAP.md](ROADMAP.md); the item numbers in brackets (for example **[1.3]**) point there.
 
@@ -27,9 +27,9 @@ The last month moved the site from a template to a credible, well-engineered pro
 - **It is installable and works offline.** Visitors can add it to a phone's home screen, and it loads without a connection after the first visit.
 - **It is locked down.** A Content Security Policy and referrer policy are in place; only the site's own scripts can run.
 - **It is lighter.** About 2.4 MB of icon fonts were replaced by a 7 KB icon set.
-- **It is tested like production software.** 122 automated checks, and a mutation score of **91.86%** — meaning more than nine in ten deliberately planted bugs are caught by the tests.
+- **It is tested like production software.** 152 Jest automated checks plus 13 Playwright browser checks (6 accessibility, 7 visual), and a mutation score of **91.86%** baseline — meaning more than nine in ten deliberately planted bugs are caught by the tests.
 
-**The gap:** we cannot yet see whether any of this changes outcomes. There is no analytics, the contact form depends on the visitor having an email app set up, and there is no downloadable CV. The next twelve months close that gap first, then build on it.
+**The gap:** cookieless GoatCounter analytics **[5.1]** is now built into the site (pending live account activation), so we do not yet have 60 days of funnel data; the contact form still depends on the visitor having an email app set up, and there is no downloadable CV yet. The next twelve months close that gap first, then build on it.
 
 ---
 

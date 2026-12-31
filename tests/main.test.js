@@ -181,19 +181,30 @@ describe("left floating side menu", () => {
     expect(() => document.dispatchEvent(new Event("scroll"))).not.toThrow();
   });
 
-  test("on load, scrolls to the section named in the URL hash", () => {
-    window.history.replaceState(null, "", "/#portfolio");
+  test("disables browser scroll restoration and clears a persisted hash on reload to land on the hero", () => {
+    window.history.scrollRestoration = "auto";
+    window.history.replaceState(null, "", "/?ref=test#portfolio");
     loadPage();
+    setBox($("#hero"), 0, 900);
     setBox($("#portfolio"), 6000, 2000);
+
+    expect(window.history.scrollRestoration).toBe("manual");
+    expect(window.location.hash).toBe("");
+    expect(window.location.search).toBe("?ref=test");
+
     window.dispatchEvent(new Event("load"));
-    expect(window.scrollTo).toHaveBeenCalledWith({ top: 6000, behavior: "smooth" });
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    expect($$("#navbar .scrollto.active").map((a) => a.getAttribute("href"))).toEqual(["#hero"]);
   });
 
-  test("on load, ignores a URL hash that matches no section", () => {
-    window.history.replaceState(null, "", "/#does-not-exist");
-    loadPage();
+  test("resets scroll to the hero on load even when history.replaceState is unavailable", () => {
+    window.history.replaceState(null, "", "/#portfolio");
+    jest.spyOn(window.history, "replaceState").mockImplementation(() => {
+      throw new Error("restricted");
+    });
+    expect(() => loadPage()).not.toThrow();
     window.dispatchEvent(new Event("load"));
-    expect(window.scrollTo).not.toHaveBeenCalled();
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
   });
 });
 
@@ -820,5 +831,70 @@ describe("analytics (GoatCounter)", () => {
     loadPage();
     window.dispatchEvent(new Event("beforeprint"));
     expect(hits()).toHaveLength(0);
+  });
+});
+
+describe("back-to-top link", () => {
+  const setScroll = (y, innerHeight = 800) => {
+    Object.defineProperty(window, "innerHeight", { value: innerHeight, configurable: true });
+    Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+  };
+
+  test("stays hidden until scrolled past one screen, then hides again near the top", () => {
+    setScroll(0, 800);
+    loadPage();
+    const link = $(".back-to-top");
+    expect(link.hidden).toBe(true);
+
+    setScroll(800, 800);
+    document.dispatchEvent(new Event("scroll"));
+    expect(link.hidden).toBe(true);
+
+    setScroll(801, 800);
+    document.dispatchEvent(new Event("scroll"));
+    expect(link.hidden).toBe(false);
+
+    setScroll(801, 900);
+    window.dispatchEvent(new Event("resize"));
+    expect(link.hidden).toBe(true);
+  });
+
+  test("clicking scrolls smoothly to the top and moves focus to #hero", () => {
+    setScroll(1200, 800);
+    loadPage();
+    const link = $(".back-to-top");
+    const hero = $("#hero");
+    const focusSpy = jest.spyOn(hero, "focus");
+
+    click(link);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+    expect(hero.getAttribute("tabindex")).toBe("-1");
+    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+
+    // Second click keeps existing tabindex without error.
+    click(link);
+    expect(hero.getAttribute("tabindex")).toBe("-1");
+  });
+
+  test("clicking uses auto scroll behavior when prefers-reduced-motion is enabled", () => {
+    setScroll(1200, 800);
+    loadPage({ reduceMotion: true });
+    click($(".back-to-top"));
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+  });
+
+  test("handles missing back-to-top link or missing #hero target gracefully", () => {
+    expect(() =>
+      loadPage({
+        mutate: (doc) => doc.querySelector(".back-to-top").remove(),
+      })
+    ).not.toThrow();
+
+    setScroll(1200, 800);
+    loadPage({
+      mutate: (doc) => doc.getElementById("hero").remove(),
+    });
+    expect(() => click($(".back-to-top"))).not.toThrow();
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
 });

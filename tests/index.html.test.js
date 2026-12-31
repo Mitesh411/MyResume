@@ -93,11 +93,16 @@ describe("accessibility", () => {
     });
   });
 
-  test("theme and menu toggles are labelled buttons", () => {
+  test("theme, menu toggles and back-to-top link are labelled", () => {
     expect($(".theme-toggle").tagName).toBe("BUTTON");
     expect($(".theme-toggle").getAttribute("aria-label")).toBeTruthy();
     expect($(".mobile-nav-toggle").getAttribute("aria-label")).toBeTruthy();
     $$("#navbar .scrollto").forEach((link) => expect(link.getAttribute("aria-label")).toBeTruthy());
+    const backToTop = $(".back-to-top");
+    expect(backToTop).not.toBeNull();
+    expect(backToTop.getAttribute("href")).toBe("#hero");
+    expect(backToTop.getAttribute("aria-label")).toBe("Back to top");
+    expect(backToTop.hasAttribute("hidden")).toBe(true);
   });
 
   test("explains the test pyramid and provides a labelled CI badge", () => {
@@ -131,10 +136,11 @@ describe("SEO metadata (llms.txt rules)", () => {
     expect(len).toBeLessThanOrEqual(160);
   });
 
-  test("canonical and og:url point at the live site", () => {
+  test("canonical, og:url and og:locale point at the live site", () => {
     const site = "https://mitesh411.github.io/MyResume/";
     expect($('link[rel="canonical"]').getAttribute("href")).toBe(site);
     expect($('meta[property="og:url"]').getAttribute("content")).toBe(site);
+    expect($('meta[property="og:locale"]').getAttribute("content")).toBe("en_IN");
   });
 
   test("social preview image is set for Open Graph and Twitter, and exists locally", () => {
@@ -147,14 +153,33 @@ describe("SEO metadata (llms.txt rules)", () => {
     expect($('meta[property="og:image:alt"]').getAttribute("content")).toBeTruthy();
   });
 
-  test("Person JSON-LD is valid and matches the profile", () => {
+  test("ProfilePage, WebSite and Person JSON-LD graph is valid and matches the profile", () => {
     const data = JSON.parse($('script[type="application/ld+json"]').textContent);
-    expect(data).toMatchObject({
-      "@context": "https://schema.org",
-      "@type": "Person",
-      name: "Mitesh Dandade",
+    expect(data["@context"]).toBe("https://schema.org");
+    expect(Array.isArray(data["@graph"])).toBe(true);
+
+    const website = data["@graph"].find((n) => n["@type"] === "WebSite");
+    const profilePage = data["@graph"].find((n) => n["@type"] === "ProfilePage");
+    expect(website).toMatchObject({
+      "@type": "WebSite",
+      "@id": "https://mitesh411.github.io/MyResume/#website",
+      url: "https://mitesh411.github.io/MyResume/",
+      inLanguage: "en-IN",
+      publisher: { "@id": "https://mitesh411.github.io/MyResume/#person" },
     });
-    expect(data.sameAs).toEqual(
+    expect(profilePage).toMatchObject({
+      "@type": "ProfilePage",
+      "@id": "https://mitesh411.github.io/MyResume/#profilepage",
+      url: "https://mitesh411.github.io/MyResume/",
+      inLanguage: "en-IN",
+      isPartOf: { "@id": "https://mitesh411.github.io/MyResume/#website" },
+      mainEntity: {
+        "@type": "Person",
+        "@id": "https://mitesh411.github.io/MyResume/#person",
+        name: "Mitesh Dandade",
+      },
+    });
+    expect(profilePage.mainEntity.sameAs).toEqual(
       expect.arrayContaining(["https://github.com/Mitesh411"])
     );
   });
@@ -248,9 +273,16 @@ describe("installable app (PWA)", () => {
   });
 });
 
-describe("Person JSON-LD (rich results)", () => {
-  const data = () => JSON.parse($('script[type="application/ld+json"]').textContent);
+describe("ProfilePage, WebSite and Person JSON-LD (rich results)", () => {
+  const graph = () => JSON.parse($('script[type="application/ld+json"]').textContent);
+  const data = () => graph()["@graph"].find((n) => n["@type"] === "ProfilePage").mainEntity;
   const llms = fs.readFileSync(path.join(ROOT, "llms.txt"), "utf8");
+
+  test("llms.txt mirrors the exact JSON-LD structure", () => {
+    const match = llms.match(/Structured data[^\n]*:\r?\n(\{[\s\S]*?\r?\n\})\r?\n\r?\nLast-updated:/);
+    expect(match).not.toBeNull();
+    expect(JSON.parse(match[1])).toEqual(graph());
+  });
 
   test("names the current employer and university from llms.txt", () => {
     expect(data().worksFor).toMatchObject({ "@type": "Organization", name: "CREST InfoSystems Pvt. Ltd." });
@@ -290,11 +322,12 @@ describe("print résumé", () => {
     expect(header.textContent).toContain("dandademitesh@gmail.com");
   });
 
-  test("styles.css has a print stylesheet that shows the header", () => {
+  test("styles.css has a print stylesheet that shows the header and hides back-to-top", () => {
     const css = fs.readFileSync(path.join(ROOT, "assets/css/styles.css"), "utf8");
     const print = css.slice(css.indexOf("@media print"));
     expect(print).toMatch(/@page\s*\{/);
     expect(print).toMatch(/\.print-header\s*\{\s*display:\s*block/);
+    expect(print).toContain(".back-to-top");
   });
 });
 

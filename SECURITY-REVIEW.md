@@ -58,14 +58,12 @@ to verified immutable commit SHAs, including `actions/checkout` and
 
 ## Scope and Validation
 
-Repository: `Mitesh411/MyResume`
-
-Comparison: `master...HEAD` is identical, with 0 commits and 0 changed files.
-The full repository `master` tree was additionally reviewed for this assessment.
+Repository: `Mitesh411/MyResume` (`master`, updated 2026-12-31)
 
 Validated:
 
-- `npm test -- --runInBand`: 3 suites and 152 tests passed.
+- `npm run test:coverage`: 3 suites and 152 tests passed (`assets/js/main.js` coverage: 99.61% statements, 99.15% branches, 100% functions, 100% lines).
+- Client-side URL hash handling: `assets/js/main.js` no longer passes `window.location.hash` to `document.querySelector()`; instead it disables scroll restoration (`history.scrollRestoration = "manual"`), strips persisted hashes via `history.replaceState` inside `try/catch`, and resets scroll to `#hero` on load.
 - `npm audit --omit=dev`: 0 production dependency vulnerabilities.
 - `npm audit`: 28 development dependency vulnerabilities.
 - Secret-pattern scan: no hardcoded credentials or tokens found in source/config.

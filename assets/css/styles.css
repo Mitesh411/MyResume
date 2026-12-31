@@ -246,7 +246,7 @@ em {
 }
 
 .section {
-  padding-block: clamp(64px, 10vw, 140px);
+  padding-block: clamp(40px, 5vw, 68px);
 }
 
 .section + .section {
@@ -278,7 +278,7 @@ em {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: clamp(16px, 2.4vw, 32px);
   align-items: end;
-  margin-bottom: clamp(40px, 6vw, 72px);
+  margin-bottom: clamp(28px, 4vw, 48px);
 }
 
 .section-head .label {
@@ -349,8 +349,8 @@ em {
 
 /* ---------- Chapter opener ---------- */
 .page-hero {
-  padding-top: clamp(56px, 9vw, 120px);
-  padding-bottom: clamp(48px, 7vw, 96px);
+  padding-top: clamp(40px, 5vw, 68px);
+  padding-bottom: clamp(24px, 3.5vw, 44px);
 }
 
 .page-hero__meta {
@@ -374,8 +374,8 @@ em {
 }
 
 .page-hero__intro {
-  grid-column: 6 / span 6;
-  margin-top: clamp(28px, 4vw, 48px);
+  grid-column: 4 / span 7;
+  margin-top: clamp(20px, 3vw, 32px);
 }
 
 /* ---------- Buttons & links ---------- */
@@ -460,16 +460,8 @@ em {
 
 .ledger__item {
   grid-column: span 4;
-  padding: 28px 0 32px;
+  padding: 24px 0;
   border-top: 1px solid var(--line-strong);
-}
-
-.ledger__item:nth-child(2) {
-  margin-top: clamp(0px, 5vw, 72px);
-}
-
-.ledger__item:nth-child(3) {
-  margin-top: clamp(0px, 10vw, 144px);
 }
 
 .ledger__num {
@@ -516,7 +508,7 @@ em {
 }
 
 .site-footer__col {
-  grid-column: span 3;
+  grid-column: span 4;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -550,7 +542,7 @@ em {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: clamp(32px, 5vw, 56px);
+  margin-bottom: clamp(24px, 3.5vw, 40px);
 }
 
 .filter {
@@ -582,7 +574,7 @@ em {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: clamp(16px, 2.4vw, 32px);
   row-gap: 24px;
-  padding-block: clamp(48px, 7vw, 96px);
+  padding-block: clamp(36px, 5vw, 64px);
   border-top: 1px solid var(--line-strong);
 }
 
@@ -917,14 +909,6 @@ em {
   border-top: 1px solid var(--line-strong);
 }
 
-.principle:nth-child(2) {
-  margin-top: 48px;
-}
-
-.principle:nth-child(3) {
-  margin-top: 96px;
-}
-
 .principle h3 {
   font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
   margin: 12px 0;
@@ -1107,12 +1091,12 @@ html:not(.js) .toolcloud-section {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   column-gap: clamp(16px, 2.4vw, 32px);
   row-gap: 16px;
-  padding-block: clamp(36px, 5vw, 64px);
+  padding-block: clamp(28px, 4vw, 48px);
   border-top: 1px solid var(--line-strong);
 }
 
 .service:last-child {
-  border-bottom: 1px solid var(--line-strong);
+  border-bottom: 0;
 }
 
 .service__num {
@@ -1233,6 +1217,40 @@ html:not(.js) .toolcloud-section {
 .toast.is-shown {
   opacity: 1;
   transform: translate(-50%, 0);
+}
+
+/* ---------- Back-to-top link ---------- */
+.back-to-top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 9997;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  transition: border-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.back-to-top[hidden] {
+  display: none;
+}
+
+.back-to-top:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.back-to-top svg {
+  width: 18px;
+  height: 18px;
 }
 
 .form {
@@ -1389,7 +1407,7 @@ html:not(.js) .toolcloud-section {
 }
 
 .testing-pyramid {
-  margin-top: clamp(48px, 7vw, 88px);
+  margin-top: clamp(36px, 5vw, 56px);
   padding-top: 20px;
   border-top: 1px solid var(--line-strong);
 }
@@ -1590,6 +1608,7 @@ html:not(.js) .toolcloud-section {
   #contact,
   #testing,
   .site-footer,
+  .back-to-top,
   .toast,
   .copy-email,
   .cred__badge-link,

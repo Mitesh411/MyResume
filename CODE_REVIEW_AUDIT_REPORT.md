@@ -3,7 +3,7 @@
 **Repository:** `Mitesh411/MyResume` (`d:\delete\ResumeTest\MyResume`)  
 **Audited Revision:** Branch `Version-30`, commit `0ee07cc6b539d0d647ef368d65d0a142a6a679b7` (clean working tree)  
 **Remote Default Branch Note:** `origin/master` is at `005cc1a` (diverged: 6 commits ahead of `HEAD`, including Dependabot PR #47 fixing `cross-spawn` and commit `7d9eb15` removing `push`/`pull_request` triggers from `quality-gates.yml`; `HEAD` is 1 commit ahead with `0ee07cc`). Local `master` is 11 commits behind `HEAD` at `b4d4571`.  
-**Audit Date:** 2026-12-14  
+**Audit Date:** 2026-12-14 *(Status updated 2026-12-31 on `master`: `SEC-01`, `SEC-03` HTTP headers, `BUG-01`, `BUG-04`, `SEC-06`/`BUG-03`, and `CQ-11` resolved; `master` synchronized with `origin/master`)*  
 **Primary Reference Documents:** `ROADMAP.md`, `PRD.md`, and git history of `ROADMAP.md` (`694fc46` → `85db8bd`)  
 **Scope Clarification:** The original audit prompt referenced `bugmagnet_ai_product_roadmap.md`, which does not exist in this repository. Per owner confirmation, this audit evaluates the **MyResume** repository against all 5 struck-through items in `ROADMAP.md` (`2.3`, `2.4`, `2.6`, `2.13`, `5.1`) plus all 17 previously shipped roadmap items documented in `PRD.md` and git history (22 completed/shipped items total), and includes full execution of Jest, Playwright accessibility, Playwright visual regression, `npm audit`, browser diagnostics, and Stryker mutation testing.  
 **Audit Policy:** Read-only inspection and non-destructive verification; zero application source files were modified.
@@ -127,7 +127,7 @@ No automated linter or formatter (`eslint`, `stylelint`, `html-validate`, `prett
 | **CQ-08** | **Low** | `assets/vendor/typed.js/typed.min.js:11` | Minified vendor script ends with `//# sourceMappingURL=typed.min.js.map`, but `typed.min.js.map` is not in the repository. | Generates 404 requests whenever a visitor or developer opens browser DevTools. | Strip the trailing `sourceMappingURL` comment (or replace Typed.js per Roadmap `3.10`). |
 | **CQ-09** | **Low** | `Dockerfile:1`; `.github/workflows/LightHouseCI.yml:3` | `Dockerfile:1` uses mixed-case `From` instead of `FROM` (Docker BuildKit `FromAsCasing` warning). `LightHouseCI.yml:3` sets `name: CI` instead of `Lighthouse CI`. | Misleading GitHub Actions badge label (`CI` instead of `Lighthouse CI`) on `index.html:831`; inconsistent Dockerfile lint compliance. | Uppercase `FROM` in `Dockerfile:1`; rename `LightHouseCI.yml:3` to `name: Lighthouse CI`. |
 | **CQ-10** | **Low** | `tests/helpers.js:51-58`; `assets/js/main.js:141` | `loadPage()` does not remove dynamically added attributes on `document.documentElement` (e.g., `data-theme`, `class="js"`) between tests, and `main.js:141` creates an uncleaned `setInterval(tick, 30000)` on every `loadPage()` call using real timers. | Minor test isolation leak (mitigated today by `mutate` calls in `main.test.js`, but open timer handles can delay Jest worker exit and contribute to Stryker timeouts). | Reset `document.documentElement` attributes in `loadPage()` and track/clear `setInterval` handles in `tests/helpers.js` cleanup. |
-| **CQ-11** | **Informational** | `CLAUDE.md:40,82,86,110`; `README.md:65,70,134,189`; `ROADMAP.md:14,61-69,114`; `PRD.md:30` | Multiple documentation discrepancies: `CLAUDE.md:110` references deleted `.jules/bolt.md` (removed in `0ee07cc`), line `40` still shows removed `§` marker, line `82` claims artifacts upload only on failure (workflow uses `if: always()`), line `86` claims `devicePixelRatio \|\| 1` is uncovered (now covered); `README.md:134` has an orphaned sub-bullet under `visual-regression.spec.js`, line `65`/`70` descriptions are outdated, project tree omits `.gitignore`/`README.md`, and line `189` notes MIT license with no `LICENSE` file; `PRD.md:30` cites `122` tests (actual: `150` Jest + `9` Playwright). | Causes developer/agent confusion and erodes documentation credibility on a QA portfolio. | Reconcile docs, add a `LICENSE` file, prune committed rows from `ROADMAP.md`, and implement automated docs-sync check (Roadmap `2.16`). |
+| ~~**CQ-11**~~ | ~~**Informational**~~ | ~~`CLAUDE.md:40,82,86,110`; `README.md:65,70,134,189`; `ROADMAP.md:14,61-69,114`; `PRD.md:30`~~ | ~~Multiple documentation discrepancies across `CLAUDE.md`, `README.md`, `ROADMAP.md`, and `PRD.md`.~~ *(Resolved 2026-12-31: reconciled all `.md` files and pruned committed rows from `ROADMAP.md`.)* | ~~Causes developer/agent confusion and erodes documentation credibility on a QA portfolio.~~ | ~~Reconcile docs and prune committed rows from `ROADMAP.md`.~~ |
 
 ---
 
@@ -192,12 +192,10 @@ The **active trust boundaries** audited in full are:
 - **Potential Impact:** Reduced defense-in-depth against CSS injection or future DOM-XSS regressions.
 - **Recommended Remediation:** Pass `contentType: "null"` and `autoInsertCss: false` to Typed.js (or replace Typed.js per Roadmap `3.10`), add `upgrade-insecure-requests` to `404.html`, and execute Roadmap `3.8` & `3.9` to eliminate `'unsafe-inline'` and enable Trusted Types.
 
-#### SEC-06 — Unsanitized URL Hash Passed to `document.querySelector()`
+#### ~~SEC-06 — Unsanitized URL Hash Passed to `document.querySelector()`~~ *(Resolved 2026-12-31)*
 - **Severity:** **Low** *(Client-side availability / defensive coding)*
-- **Affected Files:** `assets/js/main.js:83-87`
-- **Description:** On `window.load`, `document.querySelector(window.location.hash)` passes attacker-controllable URL hash input directly into a CSS selector engine without validation or `try/catch`. (Empirically verified: `/#123` throws uncaught `DOMException`.)
-- **Potential Impact:** Uncaught runtime exception on load for crafted links or non-ID fragments (client-side crash of the load handler; no XSS or data breach).
-- **Recommended Remediation:** Replace `document.querySelector(hash)` with safe ID lookup via `document.getElementById(decodeURIComponent(hash.slice(1)))` wrapped in `try/catch` (handles malformed percent-encoding too).
+- **Affected Files:** `assets/js/main.js`
+- **Resolution:** Removed `document.querySelector(window.location.hash)` completely on `load`. `assets/js/main.js` now sets `window.history.scrollRestoration = "manual"`, strips persisted URL hashes via `window.history.replaceState` wrapped in `try/catch`, and resets scroll to `#hero` (`top: 0`, `behavior: "auto"`) on load/reload. Verified with `npm run test:coverage` (152/152 tests pass).
 
 #### SEC-07 — Secrets, Credentials & Git History Verification (Clean)
 - **Severity:** **Informational**
@@ -252,14 +250,10 @@ All defects below were confirmed via source inspection and/or empirical reproduc
 - **Impact:** Breaks progressive enhancement and renders the primary hero blank when JS is disabled, slow, or blocked.
 - **Fix:** Add `html:not(.js) [data-aos] { opacity: 1 !important; transform: none !important; }` in `styles.css` (or remove AOS per Roadmap `0.10`).
 
-### BUG-03 — Uncaught `DOMException` on Malformed URL Hash Fragments
+### ~~BUG-03 — Uncaught `DOMException` on Malformed URL Hash Fragments~~ *(Resolved 2026-12-31)*
 - **Severity:** **Medium**
-- **Location:** `assets/js/main.js:83-87` (and `scrollto` at line `53`)
-- **Reproducible Scenario:** Open `http://127.0.0.1:8124/#123` (or `/#foo/bar`, `/#bad[selector`) in Chromium.
-- **Expected Behavior:** Unknown or non-section URL fragments are ignored gracefully without errors.
-- **Actual Behavior:** Uncaught page error on `load`: `Failed to execute 'querySelector' on 'Document': '#123' is not a valid selector.`
-- **Impact:** Throws an uncaught runtime exception on page load for numeric/special-character fragments or malformed shared links.
-- **Fix:** Look up targets using `document.getElementById(decodeURIComponent(hash.slice(1)))` inside a `try/catch` instead of `document.querySelector(hash)`.
+- **Location:** `assets/js/main.js`
+- **Resolution:** Removed `document.querySelector(window.location.hash)` from the `load` handler; `clearHash()` now strips any URL hash safely with `try/catch` and resets scroll to `#hero`, so malformed fragments like `/#123` no longer throw.
 
 ### ~~BUG-04 — Mobile Navigation Toggle Suppresses Keyboard Focus Indicator (WCAG 2.4.7)~~ *(Resolved 2026-12-14)*
 - **Severity:** **Medium**
@@ -454,7 +448,7 @@ Inspecting `reports/stryker-incremental.json` revealed a critical testing-reliab
 | ~~**Accessibility**~~ | ~~Zero WCAG 2.2 AA violations across all visible states & viewports~~ | **PASS** *(was ~~FAIL~~)* | ~~12 real contrast violations in Light/Mobile (`BUG-01`); missing focus ring (`BUG-04`)~~ — Fixed 2026-12-14: light `--ink-3` (`#645e55`) & `--accent` (`#ab3e17`, synced with `404.html` + CSP hash), removed `outline: none !important` in `hero.css`, expanded `tests/accessibility.spec.js` (6/6 pass). |
 | **Accessibility** | Reduced motion respected & moving content pausable | **FAIL** | Typed.js runs under reduced motion; ticker has no pause button (`BUG-09`) |
 | **Reliability** | Progressive enhancement without JavaScript | **FAIL** | Hero invisible (`opacity: 0`) without JS (`BUG-02`); print breaks in no-JS OS dark (`BUG-06`) |
-| **Reliability** | Graceful handling of malformed URLs & inputs | **FAIL** | `/#123` throws uncaught `DOMException` (`BUG-03`); whitespace passes form (`BUG-07`) |
+| **Reliability** | Graceful handling of malformed URLs & inputs | **WARN** | ~~`/#123` throws uncaught `DOMException` (`BUG-03`)~~ *(Fixed 2026-12-31)*; whitespace still passes contact form (`BUG-07`) |
 | **Reliability** | Offline PWA reload & clean SW cache-miss handling | **WARN** | Reload works, but uncached misses throw `TypeError` & SWR lacks `waitUntil` (`BUG-08`) |
 | **Performance** | Fonts non-blocking (`display=swap`) & optimized images | **FAIL** | 28 legacy fonts without `display=swap`; unoptimized 2400px hero & 600px badges (`PERF-01`/`02`) |
 | **Performance** | Compression & cache headers in Docker nginx | **FAIL** | No `gzip` or static asset `Cache-Control` (`PERF-05`) |

@@ -8,6 +8,7 @@
 node_modules
 coverage
 tests
+scripts
 package.json
 package-lock.json
 jest.config.js

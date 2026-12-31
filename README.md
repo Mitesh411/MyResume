@@ -33,7 +33,8 @@ The site is one static page made of HTML, CSS and plain JavaScript. It has no fr
 - **Copy email.** Every email address has a **Copy** button that copies it and shows a "Copied" toast.
 - **Printable résumé.** Printing the page (or saving it as PDF) gives a clean one-page A4 résumé: experience, skills and certifications in black on white, without the menu, portfolio or contact form.
 - **Accessibility.** The site has a skip link, semantic headings, focus styles and labelled controls, and it respects reduced-motion settings.
-- **Structured data.** The page includes Schema.org `Person` JSON-LD (employer, university, the three certifications, skills, email and image) and an `llms.txt` for search engines and AI tools.
+- **Structured data.** The page includes Schema.org `WebSite` + `ProfilePage` JSON-LD (wrapping `Person` as `mainEntity` with employer, university, the three certifications, skills, email and image), `og:locale` (`en_IN`), and an `llms.txt` for search engines and AI tools.
+- **Predictable Hero landing on load/reload.** Every initial page load or browser refresh resets scroll to the Hero section (`#hero`) and clears persisted URL hashes, while preserving smooth in-page navigation afterward.
 - **Visible test practice.** A "How this site is tested" panel explains the test pyramid, coverage and mutation scores, and links to the live CI workflow badges.
 
 ## Project structure
@@ -59,32 +60,38 @@ MyResume/
 │   │   ├── og-card.png     # 1200×630 preview image for LinkedIn, Slack and other link shares
 │   │   └── badges/         # AWS, Azure and ISTQB certification badges
 │   └── vendor/             # Typed.js and AOS (stored locally)
+├── scripts/
+│   └── bump.js             # Dev-only script (`npm run bump`) to sync ?v= in index.html and VERSION in sw.js
 ├── tests/
 │   ├── main.test.js        # Unit tests for assets/js/main.js, run against the real index.html
 │   ├── index.html.test.js  # Structural checks: navigation, accessibility, SEO, asset paths
-│   ├── static-files.test.js # Checks for 404.html, robots.txt and sitemap.xml
+│   ├── static-files.test.js # Checks for 404.html, robots.txt, sitemap.xml, manifest, sw.js, Docker/nginx, tokens
 │   ├── helpers.js          # Loads the page into jsdom and mocks browser APIs
-│   ├── accessibility.spec.js # Playwright + axe checks for WCAG 2.2 AA in both themes
+│   ├── accessibility.spec.js # Playwright + axe checks for WCAG 2.2 AA in both themes (desktop, mobile drawer, 404)
 │   ├── visual-regression.spec.js # Responsive and print screenshots
 │   └── visual-regression.spec.js-snapshots/ # Committed Windows Chromium baselines
-├── package.json            # Test scripts and dev dependencies (Jest + jsdom)
+├── package.json            # Test scripts and dev dependencies (Jest, jsdom, Playwright, axe-core, Stryker)
 ├── package-lock.json       # Reproducible npm test-tool dependencies
 ├── jest.config.js          # Test environment, coverage target and thresholds
 ├── stryker.config.json     # Mutation testing (Stryker) for assets/js/main.js
 ├── playwright.config.js    # Browser test settings and local HTTP server
+├── README.md               # Project overview, local setup, tests and deployment
 ├── DEPLOY.md               # Step-by-step publishing guide for beginners
 ├── ROADMAP.md              # Prioritised future work (static HTML/CSS/JS only)
 ├── PRD.md                  # 12-month narrative roadmap for leadership: initiatives tied to business outcomes
-├── Dockerfile              # nginx image that serves the site
+├── SECURITY-REVIEW.md      # Security assessment report and checklist
+├── CODE_REVIEW_AUDIT_REPORT.md # Comprehensive code review, security, quality and readiness audit
+├── Dockerfile              # nginx image that serves an explicit allowlist of public site files
 ├── docker/
-│   └── nginx.conf          # nginx site config: 404 page, no-cache sw.js, manifest type
+│   └── nginx.conf          # nginx site config: 404 page, dotfile block, HTTP security headers, no-cache sw.js, manifest type
 ├── .github/workflows/
-│   ├── quality-gates.yml   # Unit/coverage, accessibility, visual and mutation jobs
+│   ├── quality-gates.yml   # Manual (workflow_dispatch) unit/coverage, accessibility, visual and mutation jobs
 │   └── LightHouseCI.yml    # Manual Lighthouse audit of the live site
-├── .dockerignore           # Keeps tests, node_modules and docs out of the image
+├── .dockerignore           # Keeps tests, Playwright config/reports, node_modules, dotfiles and docs out of the image
+├── .gitignore              # Keeps node_modules, coverage, mutation/Playwright reports and local editor files untracked
 ├── llms.txt                # Site facts and SEO guidance for search engines and AI tools
 ├── AGENTS.md               # Repository guidance for coding agents
-├── CLAUDE.md               # Notes for AI coding assistants
+└── CLAUDE.md               # Notes for AI coding assistants
 ```
 
 ## Run it locally
@@ -115,7 +122,7 @@ npx playwright install chromium # once, for browser tests
 The coverage report opens from `coverage/lcov-report/index.html`. Coverage is measured on `assets/js/main.js`, the site's only script with logic, and the run fails if it drops below the thresholds in `jest.config.js`.
 
 - Playwright uses the Python 3 HTTP server configured in `playwright.config.js`. Visual baselines are Windows Chromium screenshots; review changes before refreshing them with `npx playwright test tests/visual-regression.spec.js --update-snapshots`.
-- The test pyramid is represented by Jest unit/structure tests, real-browser axe checks, then responsive and print screenshot comparisons. The automated gates run on each push and pull request to `master`; the Lighthouse workflow remains manual and tests the live site.
+- The test pyramid is represented by Jest unit/structure tests, real-browser axe checks, then responsive and print screenshot comparisons. Both the quality-gates workflow and the Lighthouse workflow run manually via `workflow_dispatch` from the repository's **Actions** tab.
 - **`tests/main.test.js`** loads the real `index.html` and checks every behaviour in `main.js`: the theme toggle, side menu and scroll highlighting, Typed and AOS start-up, reveal-on-scroll, the clock, the portfolio filters, the tool cloud, the copy-email buttons, service-worker registration, contact-form validation and analytics (page views, events, live-site-only and opt-out rules). It also covers fallbacks, such as missing libraries or blocked storage.
 - **`tests/index.html.test.js`** checks the page itself:
   - menu links match section IDs
@@ -128,10 +135,10 @@ The coverage report opens from `coverage/lcov-report/index.html`. Coverage is me
   - the Content Security Policy is placed first and its script hash matches the inline script
   - the GoatCounter endpoint is allowed by the policy, no analytics script is loaded, and every download link is tracked
   - every icon points at a symbol in the SVG sprite, and no icon fonts are used
-- **`tests/static-files.test.js`** checks `404.html`, `robots.txt`, `sitemap.xml`, the web app manifest and its icon sizes, and that `sw.js` caches files that exist under the same version as `index.html`.
-- **`tests/accessibility.spec.js`** runs axe-core against the live DOM in both themes and fails on WCAG 2.2 AA violations.
-- **`tests/visual-regression.spec.js`** compares Chromium screenshots at 375px, 768px and 1440px in both themes, including the testing panel, plus print output.
   - every local file the page references exists
+- **`tests/static-files.test.js`** checks `404.html`, `robots.txt`, `sitemap.xml`, the web app manifest and its icon sizes, `sw.js` precache and version alignment, Docker/nginx hardening, and colour-token sync between `404.html`, `styles.css` and `hero.css`.
+- **`tests/accessibility.spec.js`** runs axe-core against the live DOM in both themes (desktop with revealed interactive regions, 375px mobile with open drawer and focus-ring check, and `404.html`) and fails on WCAG 2.2 AA violations.
+- **`tests/visual-regression.spec.js`** compares Chromium screenshots at 375px, 768px and 1440px in both themes, including the testing panel, plus print output.
 
 ## Editing content
 
@@ -148,13 +155,14 @@ The site is published from the `master` branch. Push to `master` and GitHub Page
 
 ### Docker
 
-The `Dockerfile` serves the site with nginx (Alpine, slim) and includes a healthcheck. It installs `docker/nginx.conf`, which makes the container behave like GitHub Pages:
+The `Dockerfile` serves the site with nginx (Alpine, slim) and includes a healthcheck. It copies only an explicit allowlist of public site files and installs `docker/nginx.conf`, which makes the container behave like GitHub Pages with hardened HTTP headers:
 
-- Missing URLs show `404.html` with a 404 status.
+- Missing URLs show `404.html` with a 404 status, and dotfiles return 404.
 - `sw.js` is sent with `Cache-Control: no-cache`, so site updates reach returning visitors.
 - `manifest.webmanifest` is served as `application/manifest+json`.
+- `server_tokens off;` and HTTP security headers (`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) are sent on all responses.
 
-The build files (`Dockerfile`, `docker/`) are removed from the web root, and `.dockerignore` keeps tests, tooling and docs out of the image.
+`.dockerignore` also keeps tests, Playwright config/reports, tooling, dotfiles and docs out of the build context.
 
 ```bash
 docker build -t my-resume .

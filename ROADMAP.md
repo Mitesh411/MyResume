@@ -1,6 +1,6 @@
 # Product Roadmap — MyResume
 
-_Last updated: 2026-11-30_
+_Last updated: 2026-12-31_
 _New items added: 2026-11-21 (marked 🆕)_
 
 This is the roadmap for Mitesh Dandade's resume and portfolio site at https://mitesh411.github.io/MyResume/.
@@ -24,8 +24,8 @@ Timeline: now, about one day in total.
 | # | Item | Impact | Effort | Notes |
 |---|------|:-:|:-:|-------|
 | 0.7 | Fix the tool-cloud count label | M | S | `main.js` puts `aria-label` on a plain `<span class="tool__count">`, which most screen readers ignore, so "3 projects" isn't announced. Use visually hidden text instead, and update the test. |
-| 0.8 | One command to bump the cache-busting version | M | S | The version is edited by hand in four places: three `?v=` links in `index.html` and `VERSION` in `sw.js`. Add a dev-only `npm run bump` script that sets them all to today's date. The existing test already checks they match. |
-| 0.9 | `ProfilePage` and `WebSite` structured data | M | S | Google supports `ProfilePage` for personal profile pages. Wrap the existing `Person` JSON-LD in it (`mainEntity`), add a `WebSite` node and `og:locale` (`en_IN`). Mirror the change in `llms.txt`. |
+| ~~0.8~~ | ~~One command to bump the cache-busting version~~ | ~~M~~ | ~~S~~ | ~~The version is edited by hand in four places: three `?v=` links in `index.html` and `VERSION` in `sw.js`. Add a dev-only `npm run bump` script that sets them all to today's date. The existing test already checks they match.~~ *(Completed 2026-12-31: added `scripts/bump.js` and `npm run bump`.)* |
+| ~~0.9~~ | ~~`ProfilePage` and `WebSite` structured data~~ | ~~M~~ | ~~S~~ | ~~Google supports `ProfilePage` for personal profile pages. Wrap the existing `Person` JSON-LD in it (`mainEntity`), add a `WebSite` node and `og:locale` (`en_IN`). Mirror the change in `llms.txt`.~~ *(Completed 2026-12-31: updated JSON-LD `@graph`, added `og:locale`, mirrored in `llms.txt`, and added tests.)* |
 | 0.10 | Replace AOS with the existing reveal-on-scroll | M | S | AOS is loaded only for one zoom-in on the hero container, while `main.js` already has its own reveal system. Remove `aos.css` and `aos.js` from the page, `sw.js` and the CSP checks. 🔒 Touches the hero's `data-aos` attribute. |
 | 0.11 | 🆕 Track outbound profile and credential clicks | M | S | Analytics (5.1) counts copy-email and form sends, but not the other ways recruiters act: LinkedIn, GitHub and the Credly verification links. Add `data-track` (`linkedin`, `github`, `verify-aws`, `verify-azure`, `verify-istqb`) to those links. The hero's social links are template markup, so 🔒 tag them only with sign-off, or track them with a delegated listener on `.social-links` instead. Add a test that every external `rel="me"` and credential link is tracked. |
 | 0.12 | 🆕 Section-reach events | M | S | Count a `reach-<section>` event the first time `#resume`, `#portfolio` and `#contact` scroll into view, reusing the reveal `IntersectionObserver`. This shows where visitors drop off before contact, which the Quarter 1 baseline in `PRD.md` needs. Once per page view, never on previews (same rules as `count()`). |
@@ -56,17 +56,13 @@ Timeline: 2–3 weeks. This phase uses the site itself as a showcase of the owne
 
 | # | Item | Impact | Effort | Notes |
 |---|------|:-:|:-:|-------|
-| 2.1 | CI on every push and PR | H | S | A GitHub Actions workflow that runs `npm test` (with the coverage thresholds), `html-validate`, `stylelint` and the `lychee` link checker. |
+| 2.1 | CI on every push and PR | H | S | Restore automatic `push`/`pull_request` triggers on `quality-gates.yml` (currently manual `workflow_dispatch`) and add `html-validate`, `stylelint` and the `lychee` link checker. |
 | 2.2 | Playwright end-to-end suite | H | M | Run in a real browser: menu navigation and active state, theme toggle and persistence, portfolio filters, the tool cloud, copy-email, contact-form validation, and the mobile drawer at 375px. |
-| ~~2.3~~ | ~~Accessibility gate~~ | ~~H~~ | ~~S~~ | ~~Run `@axe-core/playwright` or `pa11y-ci` against WCAG 2.2 AA, in both light and dark themes.~~ |
-| ~~2.4~~ | ~~Visual regression~~ | ~~M~~ | ~~M~~ | ~~Use Playwright `toHaveScreenshot()` at 375, 768 and 1440px widths in both themes, plus the print layout. It replaces the manual headless-Chrome checks.~~ |
 | 2.5 | Lighthouse CI on PRs | M | S | Replace the manual `foo-software/lighthouse-check-action` workflow with `@lhci/cli`, run against the branch's build rather than the live URL. Budgets: Performance ≥ 90; Accessibility, SEO and Best Practices ≥ 95; PWA installable. |
-| ~~2.6~~ | ~~"How this site is tested" section~~ | ~~M~~ | ~~S~~ | ~~Show the CI badges, coverage and mutation scores and the test pyramid, with links to the workflows.~~ |
 | 2.7 | Dependency and security scanning | M | S | Dependabot for npm, GitHub Actions and the Docker base image, plus CodeQL or Snyk (code and container). |
 | 2.9 | Docker build check in CI | L | S | Build the image and assert that `/nope` returns the 404 page with status 404, `/sw.js` is `no-cache`, `/Dockerfile` isn't served and the healthcheck is healthy. Automates the manual check done for the Docker 404 work. |
 | 2.10 | Offline check in CI | M | M | A Playwright test that loads the site, waits for the service worker, goes offline and reloads. Also assert no CSP violations on `index.html` and `404.html`. Automates the manual DevTools-protocol checks. |
 | 2.12 | Automatic sitemap date | L | S | A CI step sets `<lastmod>` in `sitemap.xml` from the last commit that changed `index.html`, so the date isn't edited by hand. |
-| ~~2.13~~ | ~~Kill the surviving mutants~~ | ~~M~~ | ~~S~~ | ~~Added focused regression tests for actionable survivors, suppressed equivalent mutants with reasons, and set Stryker's break threshold to 90%.~~ |
 | 2.14 | 🆕 Analytics contract test in a real browser | M | S | Part of the Playwright suite (2.2). Intercept requests to the GoatCounter endpoint with `page.route()` and assert: one page view on load, the right event names for copy-email, contact-submit, print and `[data-track]` clicks, nothing when `skipgc` is set, nothing on a non-canonical host, and no CSP violations. Proves the jsdom tests match real browser behaviour. |
 | 2.15 | 🆕 Spell check for content | M | S | A QA portfolio can't afford typos. Run `cspell` in CI over `index.html`, `404.html`, `llms.txt` and the Markdown docs, with an English (India/UK) dictionary and a project word list (tool names, and the Gujarati and Hindi spellings of the name). |
 | 2.16 | 🆕 Docs-in-sync check | L | S | A test that every file listed in the README's "Project structure" tree exists, and that every top-level file in the repo appears in it (with an allow-list). Stops `README.md` drifting, which the ground rules currently enforce by hand. |
@@ -111,7 +107,6 @@ Timeline: later. Every item here needs real content from the owner.
 
 | # | Item | Impact | Effort | Notes |
 |---|------|:-:|:-:|-------|
-| ~~5.1~~ | 🚀 ~~Privacy-friendly analytics~~ | ~~M~~ | ~~S~~ | ~~GoatCounter or Cloudflare Web Analytics. Both are cookieless, so no consent banner is needed. Track visits, CV downloads, copy-email clicks and contact submissions. Add the provider to the CSP.~~ Built with GoatCounter (Cloudflare Web Analytics has no custom events). `main.js` counts visits plus `copy-email`, `contact-submit`, `cv-print` and any `[data-track]` click; no third-party script. Before deploy, create the `mitesh411` site at goatcounter.com (see `DEPLOY.md`). |
 | 5.2 | 🧾 Custom domain | M | S | Add a `CNAME` file and enforce HTTPS. Update the canonical tag, Open Graph URLs, JSON-LD, the sitemap and `llms.txt` to the new domain. `robots.txt` only takes effect once the site is at a domain root. |
 | 5.3 | vCard and QR code | L | S | A `.vcf` contact-card download and a QR code for in-person networking. |
 | 5.4 | Uptime monitoring | L | S | UptimeRobot, or a scheduled Action that pings the live URL. |
@@ -129,7 +124,7 @@ Timeline: later. Every item here needs real content from the owner.
 | 6.1 | Three-way theme switch | L | S | Light, Dark and System. Today, once someone toggles the theme, the site stops following their device setting and there's no way back. Keep the `md-theme` key; add a `system` value. |
 | 6.3 | Pause button for the ticker | L | S | The ticker pauses on hover and respects reduced-motion settings, but keyboard and touch users can't stop it. WCAG 2.2.2 asks for a pause control on moving content. |
 | 6.4 | 🆕 High-contrast and forced-colours support | M | S | Honour `prefers-contrast: more` with stronger token values in `styles.css`, and check `forced-colors: active` (Windows High Contrast): icons use `currentColor`, and focus rings and the filter/tool "pressed" states stay visible. Add both modes to the visual regression suite. |
-| 6.5 | 🆕 Back-to-top link | L | S | The page is long on phones. A small link that appears after one screen of scrolling and moves focus back to the top, respecting reduced motion. Hidden in print. |
+| ~~6.5~~ | ~~🆕 Back-to-top link~~ | ~~L~~ | ~~S~~ | ~~The page is long on phones. A small link that appears after one screen of scrolling and moves focus back to the top, respecting reduced motion. Hidden in print.~~ *(Completed 2026-12-31: added `.back-to-top` link, scroll/focus/reduced-motion JS, print hiding, and tests.)* |
 | 6.6 | 🆕 Keyboard shortcuts for chapters | L | S | `g` then `a`/`r`/`p`/`s`/`c` jumps to a chapter, and `?` opens a small help dialog. Only active when focus isn't in a form field, and can be turned off, so it doesn't clash with screen-reader keys (WCAG 2.1.4). |
 
 ---
