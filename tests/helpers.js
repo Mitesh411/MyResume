@@ -108,4 +108,4 @@ function setScrollY(y) {
   Object.defineProperty(window, "scrollY", { configurable: true, value: y });
 }
 
-module.exports = { ROOT, INDEX_HTML, parseIndex, loadPage, setBox, setScrollY };
+module.exports = { ROOT, parseIndex, loadPage, setBox, setScrollY };

@@ -331,6 +331,19 @@ describe("portfolio filters", () => {
     loadPage({ mutate: (doc) => doc.getElementById("filter-status").remove() });
     expect(() => click($('.filter[data-filter="ai"]'))).not.toThrow();
   });
+  test("clicking an in-page link or hashchange to a hidden case resets the portfolio filter", () => {
+    loadPage();
+    click($('.filter[data-filter="security"]'));
+    expect($("#istqb-prep").hidden).toBe(true);
+    click($('a[href="#istqb-prep"]'));
+    expect($("#istqb-prep").hidden).toBe(false);
+
+    click($('.filter[data-filter="security"]'));
+    expect($("#playwright-migration").hidden).toBe(true);
+    window.history.replaceState(null, "", "/#playwright-migration");
+    window.dispatchEvent(new Event("hashchange"));
+    expect($("#playwright-migration").hidden).toBe(false);
+  });
 });
 
 describe("contact form", () => {
@@ -360,14 +373,19 @@ describe("contact form", () => {
     expect($("#email-error").textContent).toBe("Please enter a valid email address");
   });
 
-  test("submitting an incomplete form focuses the first invalid field and sends nothing", () => {
+  test("submitting an incomplete form validates all invalid fields, clears stale status, and focuses the first invalid field", () => {
     loadPage();
     const enc = jest.spyOn(window, "encodeURIComponent");
-    fill({ name: "Ada", email: "", message: "" });
+    $("#form-status").textContent = "Stale status";
+    fill({ name: "   ", email: "", message: "   " });
     submit();
-    expect(document.activeElement).toBe($("#email"));
+    expect(document.activeElement).toBe($("#name"));
+    expect($("#name-error").textContent).toBe("Required");
+    expect($("#email-error").textContent).toBe("Required");
+    expect($("#message-error").textContent).toBe("Required");
     expect(enc).not.toHaveBeenCalled();
     expect($("#form-status").textContent).toBe("");
+    expect($("#copy-message").hidden).toBe(true);
   });
 
   test("invalid email blocks submission and prevents the default action", () => {
@@ -398,6 +416,36 @@ describe("contact form", () => {
     expect(enc).toHaveBeenNthCalledWith(1, "Playwright migration — from Ada Lovelace");
     expect(enc).toHaveBeenNthCalledWith(2, "Let's talk about Playwright.\n\n—\nAda Lovelace\nada@example.com");
     expect($("#form-status").textContent).toBe("Opening your email app with the message ready to send…");
+    expect($("#copy-message").hidden).toBe(false);
+
+    // Rapid double-click submit is debounced.
+    submit();
+    expect(enc).toHaveBeenCalledTimes(2);
+  });
+
+  test("Copy message fallback copies formatted message to clipboard and handles clipboard errors", async () => {
+    loadPage();
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    const writeText = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+
+    // Clicking before submit is a no-op.
+    click($("#copy-message"));
+    expect(writeText).not.toHaveBeenCalled();
+
+    fill({ name: "Ada", email: "ada@example.com", message: "Hello" });
+    submit();
+    click($("#copy-message"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("To: dandademitesh@gmail.com"));
+    expect($("#toast").textContent).toBe("Copied message to clipboard");
+
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    click($("#copy-message"));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect($("#toast").textContent).toContain("Couldn’t copy");
   });
 
   test("works without status and error elements", () => {
@@ -454,7 +502,7 @@ describe("copy email", () => {
     click($(".contact-info [data-copy]"));
     await flush();
     expect(writeText).toHaveBeenCalledWith("dandademitesh@gmail.com");
-    expect($("#toast").textContent).toBe("Copied");
+    expect($("#toast").textContent).toBe("Copied dandademitesh@gmail.com");
     expect($("#toast").classList.contains("is-shown")).toBe(true);
 
     jest.advanceTimersByTime(2000);
@@ -486,7 +534,7 @@ describe("copy email", () => {
     await flush();
     expect(document.execCommand).toHaveBeenCalledWith("copy");
     expect($("textarea[readonly]")).toBeNull();
-    expect($("#toast").textContent).toBe("Copied");
+    expect($("#toast").textContent).toBe("Copied dandademitesh@gmail.com");
   });
 
   test("selects a hidden, connected textarea before invoking the copy command", async () => {
@@ -515,7 +563,7 @@ describe("copy email", () => {
     });
     expect(select).toHaveBeenCalledTimes(1);
     expect($("textarea[readonly]")).toBeNull();
-    expect($("#toast").textContent).toBe("Copied");
+    expect($("#toast").textContent).toBe("Copied dandademitesh@gmail.com");
   });
 
   test("removes the fallback textarea when the copy command is unavailable", async () => {

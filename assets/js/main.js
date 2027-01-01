@@ -207,6 +207,24 @@
     });
   });
 
+  const revealHiddenCase = (hash) => {
+    if (!hash || hash.length < 2) return;
+    const target = document.getElementById(hash.slice(1));
+    if (target && target.classList.contains("case") && target.hidden) {
+      const all = document.querySelector('.filter[data-filter="all"]');
+      if (all) all.click();
+    }
+  };
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest && e.target.closest('a[href^="#"]');
+    if (link) revealHiddenCase(link.getAttribute("href"));
+  });
+
+  window.addEventListener("hashchange", () => {
+    revealHiddenCase(window.location.hash);
+  });
+
   /* ---------- Tool cloud ----------
      Built from the tags on each case study, so it never drifts from the
      portfolio. Choosing a tool lists the case studies that used it. */
@@ -356,7 +374,7 @@
     btn.addEventListener("click", () =>
       copyText(btn.dataset.copy).then(
         () => {
-          showToast("Copied");
+          showToast(`Copied ${btn.dataset.copy}`);
           countEvent("copy-email");
         },
         () => showToast("Couldn’t copy. Please select the address instead.")
@@ -371,7 +389,10 @@
 
   if (form) {
     const status = document.getElementById("form-status");
+    const copyMsgBtn = document.getElementById("copy-message");
     const fields = ["name", "email", "topic", "message"].map((id) => form.elements[id]);
+    let lastFormatted = "";
+    let lastSubmitAt = 0;
 
     const showError = (field, msg) => {
       const err = document.getElementById(`${field.id}-error`);
@@ -380,7 +401,7 @@
     };
 
     const validate = (field) => {
-      if (field.validity.valueMissing) {
+      if (field.validity.valueMissing || !field.value.trim()) {
         showError(field, "Required");
         return false;
       }
@@ -394,18 +415,35 @@
 
     fields.forEach((f) => f && f.addEventListener("blur", () => validate(f)));
 
+    if (copyMsgBtn) {
+      copyMsgBtn.addEventListener("click", () => {
+        if (!lastFormatted) return;
+        copyText(lastFormatted).then(
+          () => showToast("Copied message to clipboard"),
+          () => showToast("Couldn’t copy. Please copy your message from the form.")
+        );
+      });
+    }
+
     form.addEventListener("submit", (e) => {
       e.preventDefault();
-      const firstInvalid = fields.find((f) => f && !validate(f));
-      if (firstInvalid) {
-        firstInvalid.focus();
+      const invalid = fields.filter((f) => f && !validate(f));
+      if (invalid.length > 0) {
+        if (status) status.textContent = "";
+        if (copyMsgBtn) copyMsgBtn.hidden = true;
+        invalid[0].focus();
         return;
       }
+
+      const now = Date.now();
+      if (now - lastSubmitAt < 800) return;
+      lastSubmitAt = now;
 
       const [name, email, topic, message] = fields.map((f) => f.value.trim());
       const subject = `${topic} — from ${name}`;
       const mailBody = `${message}\n\n—\n${name}\n${email}`;
       const to = form.dataset.to;
+      lastFormatted = `To: ${to}\nSubject: ${subject}\n\n${mailBody}`;
 
       countEvent("contact-submit");
 
@@ -415,6 +453,7 @@
       if (status) {
         status.textContent = "Opening your email app with the message ready to send…";
       }
+      if (copyMsgBtn) copyMsgBtn.hidden = false;
     });
   }
 

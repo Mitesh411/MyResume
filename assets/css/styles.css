@@ -17,7 +17,6 @@
   --accent: #ab3e17;
   --accent-ink: #fff8f0;
   --pass: #356243;
-  --mark: rgba(214, 170, 60, 0.32);
   --grain-opacity: 0.07;
   --page-veil: rgba(255, 255, 255, 0.8);
 
@@ -27,7 +26,6 @@
 
   --gutter: clamp(16px, 4vw, 48px);
   --max: 1240px;
-  --radius: 2px;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 
   color-scheme: light;
@@ -45,7 +43,6 @@
   --accent: #ec8456;
   --accent-ink: #1a0f08;
   --pass: #8cc198;
-  --mark: rgba(214, 170, 60, 0.22);
   --grain-opacity: 0.05;
   --page-veil: rgba(21, 19, 15, 0.9);
   color-scheme: dark;
@@ -65,7 +62,6 @@
     --accent: #ec8456;
     --accent-ink: #1a0f08;
     --pass: #8cc198;
-    --mark: rgba(214, 170, 60, 0.22);
     --grain-opacity: 0.05;
     --page-veil: rgba(21, 19, 15, 0.9);
     color-scheme: dark;
@@ -175,8 +171,7 @@ a:hover {
 
 h1,
 h2,
-h3,
-h4 {
+h3 {
   margin: 0;
   font-family: var(--serif);
   font-weight: 400;
@@ -251,12 +246,6 @@ em {
 
 .section + .section {
   border-top: 1px solid var(--line);
-}
-
-.rule {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 0;
 }
 
 /* Mono label used for eyebrows, marginalia and metadata. */
@@ -567,6 +556,12 @@ em {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--paper);
+}
+
+.filters__status {
+  grid-column: 1 / -1;
+  margin: -18px 0 20px;
+  color: var(--ink-2);
 }
 
 .case {
@@ -1025,7 +1020,9 @@ html:not(.js) .toolcloud-section {
 .toolcloud__result a {
   font-family: var(--serif);
   font-size: 1.15rem;
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
 }
 
 .toolcloud__result a:hover {
@@ -1251,6 +1248,15 @@ html:not(.js) .toolcloud-section {
 .back-to-top svg {
   width: 18px;
   height: 18px;
+}
+
+body:has(input:focus, textarea:focus, select:focus) .back-to-top {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.required-mark {
+  color: var(--accent);
 }
 
 .form {
@@ -1546,6 +1552,12 @@ html:not(.js) .toolcloud-section {
 
   .portrait {
     max-width: 280px;
+    margin-bottom: 24px;
+  }
+
+  .copy-email:not(.copy-email--icon) {
+    min-height: 36px;
+    padding: 6px 14px;
   }
 }
 

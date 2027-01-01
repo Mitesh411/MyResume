@@ -219,7 +219,7 @@
   background: #000000;
 }
 .nav-menu a:hover span, .nav-menu a:focus-visible span, .nav-menu .active span, .nav-menu .active:focus span, .nav-menu li:hover > a span {
-  color: #9b805a;
+  color: #fff;
 }
 .nav-menu a:hover, .nav-menu li:hover > a {
   color: #fff;
@@ -230,17 +230,24 @@
 */
 .mobile-nav-toggle {
   position: fixed;
-  right: 10px;
-  top: 10px;
+  right: 12px;
+  top: 12px;
   z-index: 9998;
-  border: 0;
-  background: none;
-  font-size: 28px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-size: 24px;
   transition: all 0.4s;
   line-height: 0;
   cursor: pointer;
   border-radius: 50px;
   padding: 5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
 .mobile-nav-toggle i {
   color: #45505b;
@@ -251,6 +258,11 @@
 }
 .mobile-nav-active #header {
   left: 0;
+  box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.45);
+}
+.mobile-nav-active .theme-toggle--floating {
+  opacity: 0;
+  pointer-events: none;
 }
 .mobile-nav-active .mobile-nav-toggle {
   color: #fff;
